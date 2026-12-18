@@ -1,5 +1,7 @@
 # The Collective Christmas
 
+Created by [@sammy-ryed](https://github.com/sammy-ryed) for the OpenAI Student Collective.
+
 [Visit the cabin](https://the-collective-christmas.sammy-ryed.chatgpt.site)
 
 A walkable Christmas room built with React, TypeScript and Three.js. Explore the firelit cabin, make a s’more, unwrap presents or watch the children play in the snow. The room uses WebGL 2 and works with a mouse, keyboard or touch.
