@@ -1,0 +1,282 @@
+dialog:has(> .atelier) {
+  width: min(844px, calc(100vw - 32px));
+  max-height: calc(100dvh - 24px);
+  color-scheme: light;
+  scrollbar-color: #98764e #f4e4ca;
+}
+.guide.atelier {
+  --brass-edge: #9967288c;
+  padding: 10px 32px 28px;
+  text-align: start;
+}
+.atelier header {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  min-height: 4.25rem;
+  margin: 0 -16px;
+}
+.atelier header button {
+  position: static;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.atelier header h2 {
+  text-align: center;
+  font-size: clamp(1.65rem, 6vw, 2rem);
+  line-height: 1.1;
+  outline: none;
+  margin: 0;
+}
+.atelier header em { display: inline; font-size: 1em; }
+.studio-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 396px;
+  gap: clamp(20px, 3vw, 36px);
+  align-items: start;
+}
+.globe-study {
+  position: sticky;
+  top: 14px;
+  display: block;
+  height: min(452px, 100%);
+  width: 100%;
+  min-height: 300px;
+  box-shadow: inset 0 0 20px #060d10b3, 0 1px 2px #5028014a;
+  border: 1px solid #9e7230;
+  border-radius: 11px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 16% 18%, #ac6e31a6, transparent 41%),
+    radial-gradient(ellipse at 89% 30%, #384d4c, transparent 56%),
+    linear-gradient(160deg, #091817, #21362d, #13241e 65%, #070f12);
+}
+.globe-study::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  filter: blur(2px);
+  background:
+    radial-gradient(circle at 72% 9%, #ffe6aa9e 3px, #ffd37340 5px, transparent 12px),
+    radial-gradient(circle at 87% 16%, #ffbf60cc 5px, #ffcb6a38 9px, transparent 28px),
+    radial-gradient(circle at 10% 25%, #ffb766c9 8px, #ffc25551 11px, transparent 26px),
+    radial-gradient(circle at 19% 14%, #fff7bbd4 6px, #ffdc9e5e 9px, transparent 24px),
+    radial-gradient(circle at 25% 22%, #ffb8515c 13px, transparent 17px),
+    radial-gradient(circle at 7% 68%, #fff6d8c9 4px, #ffba4966 6px, transparent 20px),
+    radial-gradient(circle at 18% 75%, #efd19a65 9px, transparent 14px),
+    radial-gradient(circle at 91% 62%, #fbad5960 12px, transparent 20px),
+    radial-gradient(circle at 86% 75%, #ffde8a83 3px, transparent 11px),
+    radial-gradient(circle at 5% 82%, #da7e3c33 12px, transparent 18px),
+    radial-gradient(ellipse, #fe951c24, transparent 78%);
+}
+.globe-study canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center top;
+  filter: drop-shadow(3px 8px 10px #0f09088c);
+}
+.globe-study svg {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  color: #ffedc4;
+  filter: drop-shadow(0 1px 2px #100a04);
+}
+.globe-study:focus-visible { outline: 2px solid #842339; outline-offset: 3px; }
+.globe-study span {
+  position: absolute;
+  inset: auto 0 0;
+  color: #fff6dc;
+  background: #310707eb;
+  padding: 6px;
+  font-size: .875rem;
+}
+.atelier fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.atelier .studio-fields { container-type: inline-size; }
+.studio-fields > fieldset { margin-top: .75rem; }
+.atelier .studio-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .4rem;
+  padding: 0;
+  width: 100%;
+  font-size: .9375rem;
+  font-weight: 600;
+}
+.studio-label span { color: #6f5134; font: 500 .8125rem "Source Sans 3",sans-serif; }
+.atelier #tag-name, .art-prompt textarea {
+  margin-top: 5px;
+  width: 100%;
+  height: 44px;
+  border: 1px solid var(--brass-edge);
+  border-radius: 8px;
+  background: #fff9ee7d;
+  padding: 0 .75rem;
+  color: #173e31;
+  font: inherit;
+  font-size: max(16px, 1rem);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.atelier #tag-name::placeholder { color: #785837; }
+.atelier #tag-name[aria-invalid="true"] { border-color: #8e1834; }
+.atelier :is(input, textarea, summary, a):focus-visible {
+  outline: 2px solid #8b2b29;
+  outline-offset: 2px;
+}
+.studio-glass, .studio-motifs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: .2rem;
+}
+.studio-glass label, .studio-motifs label {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 20%;
+  min-height: 44px;
+  cursor: pointer;
+}
+@container (min-width: 396px) {
+  .studio-glass label { width: calc(100% / 9); }
+}
+.atelier input[type=radio] {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+}
+.atelier label:has(:focus-visible) { outline: 2px solid #7b1f29; }
+.studio-glass span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 31px;
+  height: 31px;
+  background:
+    radial-gradient(circle at 28% 22%, #fff8d7ed, transparent 17%),
+    radial-gradient(circle at 50% 92%, #ffe9ac40, transparent 23%),
+    radial-gradient(circle at 35% 24%, transparent 23%, #2d060650 63%, #29030199 83%, transparent);
+  box-shadow: inset 0 0 0 1px #52230355, 0 2px 3px #37190a52;
+}
+.studio-glass input:checked + span {
+  outline: 2px solid #815125;
+  outline-offset: 2px;
+}
+.studio-glass span, .studio-motifs canvas { pointer-events: none; }
+.studio-glass svg { width: 17px; color: white; filter: drop-shadow(0 1px 1px #390605); }
+.studio-motifs label {
+  border: 1px solid var(--brass-edge);
+  border-right: none;
+}
+.studio-motifs label:last-child { border-right: 1px solid var(--brass-edge); }
+.studio-motifs label:has(:checked) { background: #224538; }
+.studio-motifs canvas { width: 26px; height: 26px; }
+.studio-upload, .art-prompt > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 8px;
+}
+.studio-upload { margin-top: .45rem; }
+.studio-upload button, .art-prompt :is(summary, button, a) {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: .9375rem;
+  font-weight: 600;
+}
+.studio-upload button:last-child:not(:only-of-type) {
+  color: #832331;
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.studio-upload svg, .art-prompt svg { width: 19px; }
+.studio-fit {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  font-size: .875rem;
+  cursor: pointer;
+}
+.studio-fit input { margin: 0; width: 18px; height: 18px; accent-color: #861a30; }
+.atelier p {
+  color: #644831;
+  font-size: .875rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  line-height: 1.35;
+  text-transform: none;
+}
+.art-prompt { margin: .3rem 0 .75rem; border-block: 1px solid #aa7f4959; }
+.art-prompt summary { justify-content: space-between; list-style: none; }
+.art-prompt summary::-webkit-details-marker { display: none; }
+.art-prompt summary svg { width: 16px; }
+.art-prompt[open] summary svg { transform: rotate(180deg); }
+.art-prompt textarea {
+  height: auto;
+  padding: .5rem;
+  resize: vertical;
+}
+.art-prompt a { color: #892232; text-underline-offset: 3px; }
+.atelier .studio-error { color: #841727; margin: 6px 0; overflow-wrap: anywhere; }
+.atelier .studio-save {
+  width: 100%;
+  min-height: 50px;
+  color: #fff5d5;
+  background: #8b2433;
+  font: 600 18px/1.25 var(--sans);
+  border-radius: 10px;
+  padding: .45rem;
+}
+.atelier .studio-save:is(:hover,:focus-visible) { color: white; background: #68112a; }
+.atelier .studio-save:focus-visible { outline: 2px solid #18513e; outline-offset: 3px; }
+.atelier .studio-note { text-align: center; margin: .45rem auto 0; text-wrap: balance; }
+.atelier button:disabled { opacity: .6; cursor: wait; }
+@media (hover: hover) and (pointer: fine) {
+  .art-prompt summary:hover { color: #8b1d2c; }
+  .studio-glass span { transition: transform .18s; }
+  .studio-glass label:hover span { transform: translateY(-2px); }
+  .studio-motifs label:not(:has(:checked)):hover { background: #bf924730; }
+  .globe-study svg { transition: transform .25s; }
+  .globe-study:hover svg { transform: rotate(45deg); }
+}
+@media (max-width: 819px) {
+  dialog:has(> .atelier) { width: min(464px, calc(100vw - 20px)); }
+  .guide.atelier { padding: 8px 21px 20px; }
+  .atelier header { min-height: 3.25rem; margin-inline: -8px; }
+  .studio-body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .globe-study { position: relative; top: auto; min-height: 0; height: clamp(150px, 22dvh, 225px); }
+  .studio-fields > fieldset { margin-top: .55rem; }
+  .atelier .studio-note { margin-top: .35rem; }
+}
+@media (min-width: 620px) and (max-height: 550px) {
+  dialog:has(> .atelier) { width: min(844px, calc(100vw - 32px)); }
+  .studio-body { grid-template-columns: minmax(0, 1fr) minmax(310px, 53%); }
+  .globe-study { position: sticky; top: 14px; min-height: 0; height: min(84dvh, 420px); }
+}
+@media (max-width: 355px) {
+  .atelier header h2 { font-size: 1.45rem; }
+  .studio-upload button, .art-prompt :is(button,a) { font-size: .8125rem; gap: 4px; }
+  .studio-upload button:last-child:not(:only-of-type) { font-size: .75rem; }
+}

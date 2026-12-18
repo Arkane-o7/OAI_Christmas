@@ -1,0 +1,46 @@
+.sound > button, .sound label {
+  display: flex; gap: 11px; align-items: center; min-height: 54px; width: 100%;
+  border-bottom: 1px solid #935f2e58; font-size: 15px;
+}
+.sound .return { position: absolute; left: 15px; top: 13px; width: 44px; min-height: 44px; border: none; justify-content: center; }
+.sound h2 { margin: 15px 0 22px; }
+.sound > button span { color: #876546; margin-left: auto; font-size: 13px; }
+.sound button[aria-pressed=true] span { color: #852035; font-weight: 600; }
+.sound input { flex: 1; min-width: 0; accent-color: #8c2232; }
+.sound .mute { justify-content: center; border: none; color: #822630; font-size: 13px; margin-top: 9px; }
+.sound button:disabled { opacity: .45; cursor: default; }
+@media (max-height: 690px) { .sound h2 { padding-top: 28px; } }
+[data-view=tree] .browse { gap: 4px; }
+@media (min-aspect-ratio:6/5) {
+  [data-view=tree] .browse { flex-direction: column; align-items: flex-end; }
+}
+.street, .cups > span {
+  position: absolute; bottom: var(--drop); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; white-space: nowrap;
+  animation: reveal .24s ease-out;
+}
+.street { padding: 4px; max-width: calc(100vw - 18px); justify-content: center; }
+.street button { font: inherit; min-height: 44px; padding-inline: clamp(8px,2.6vw,22px); border-radius: 9px; transition: background .2s, color .2s; }
+.street button:not([aria-pressed=true]):hover { background: #f4e6c51e; }
+.street button[aria-pressed=true] { background: #f5e9d3; color: #192f2a; }
+.cups { pointer-events: none; position: absolute; inset: 0; }
+.cups[inert] { opacity: 0; }
+.cups .cup {
+  position: absolute; left: 0; top: 0; translate: -50% -50%; border-radius: 50%;
+  width: var(--size); height: var(--size); min-width: 52px; min-height: 52px; pointer-events: auto;
+}
+.cups .cup i { translate: 0 -12px; }
+.cups .cup:hover i { opacity: 1; }
+.cups > span { padding: 9px 16px; }
+.letter .guide { padding-block: 32px 40px; }
+.letter p { margin-top: 22px; }
+.letter .hand { font: 400 18px/1.4 var(--sans); text-wrap: balance; }
+.letter a { display: inline-flex; align-items: center; gap: 6px; margin-top: 11px; min-height: 44px; color: #8a2330; text-underline-offset: 4px; font-size: 14px; }
+.letter a svg { width: 16px; }
+@media (max-width: 350px) {
+  .street { font-size: 14px; }
+  .street button { padding-inline: 7px; }
+}
+@media (max-height: 520px) {
+  .street, .cups > span { bottom: max(1.5%,env(safe-area-inset-bottom)); }
+}

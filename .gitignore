@@ -1,0 +1,31 @@
+# Local notes and private artwork
+/.private/
+/outputs/
+/CONTEXT.md
+/PLAN.md
+/HANDOFF.md
+/AGENTS.md
+**/renders/
+**/references/
+**/concepts/
+**/screenshots/
+**/gallery/art/
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.exr
+*.hdr
+*.blend
+*.blend[0-9]*
+
+# Local settings, credentials and generated output
+.env*
+!.env.example
+.openai/
+node_modules/
+dist/
+.client-*/
+.vite/
+.cache/
+*.log
