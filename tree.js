@@ -14,16 +14,25 @@ const clamp=(v,a=0,b=1)=>max(a,min(b,v)),lerp=(a,b,f)=>a+(b-a)*f,vec=(x,y,z)=>ne
 let seed=44;function rand(){seed=(seed*16807)%2147483647;return seed/2147483647}
 const canvas=$('scene'),scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.035,65)
 let renderer
-try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){$('loading').textContent='This 3D scene needs WebGL 2. Try a browser with graphics acceleration enabled.';throw e}
+try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'})}catch(e){$('loading').textContent='This 3D scene needs WebGL 2. Try a browser with graphics acceleration enabled.';throw e}
 const add=(p,m,x=0,y=0,z=0)=>{m.position.set(x,y,z);p.add(m);return m}, group=(p,...args)=>add(p,new T.Group(),...args)
 const tree=group(scene),foliage=group(tree),lights=group(tree),ornaments=group(tree)
 const sun=(c,intensity,x,y,z)=>add(scene,new T.DirectionalLight(c,intensity),x,y,z)
 add(scene,new T.HemisphereLight(0xffebde,0xb16151,1.08))
 sun(0xffd6a1,2.28,4,5,3.2);sun(0x6aa5ff,3.04,-4,2,-2);sun(0xff8c37,3.12,3,1,-2.3);sun(0xffefe4,.52,-3,1,4)
 const bg=$('cabin'), backdrop=$('backdrop')
-const env=new T.Texture(bg);env.mapping=T.EquirectangularReflectionMapping;env.colorSpace=T.SRGBColorSpace;
-function reflect(){env.needsUpdate=true;scene.environmentRotation.y=2.32;scene.environment=env;scene.environmentIntensity=.65}
-if(bg.complete)reflect();else bg.onload=reflect
+// Reflections only need the broad pools of light in the cabin.
+const probe=document.createElement('canvas')
+probe.width=512;probe.height=256
+const env=new T.CanvasTexture(probe)
+env.mapping=T.EquirectangularReflectionMapping;env.colorSpace=T.SRGBColorSpace
+function reflect(){
+ if(!bg.naturalWidth)return
+ probe.getContext('2d').drawImage(bg,0,0,probe.width,probe.height)
+ env.needsUpdate=true;env.needsPMREMUpdate=true
+ scene.environmentRotation.y=2.32;scene.environment=env;scene.environmentIntensity=.65
+ invalidate()
+}
 const materials=new Map(),base=(c,metal=.02,rough=.54)=>{
  if(c?.isMaterial)return c
  let k=[c,metal,rough].join(',')
@@ -81,9 +90,9 @@ function leaf(path,width,thickness,col,az,steps=8,sides=8){
  }
  }
 }
-function sway(y){return .052*sin(y*1.8)+.47*pow(clamp((y-6)/1.4),2.45)}
+function sway(y){return .052*sin(y*1.8)*clamp((6.95-y)/.95)}
 
-cord(foliage,wood,Array.from({length:19},(_,i)=>[sway(i*.4),i*.4,0]),.12)
+cord(foliage,wood,Array.from({length:18},(_,i)=>[sway(i*.4),i*.4,0]),.12)
 for(let j=0;j<12;j++){
  let y=.68+j*.483,R=radius(y),count=Math.round(5+R*4.8)
  for(let k=0;k<count;k++){
@@ -106,18 +115,44 @@ for(let i=0;i<19;i++){
 const pine=new T.BufferGeometry()
 for(let [nm,arr] of [['position',verts],['normal',normals],['color',colors]])pine.setAttribute(nm,new T.Float32BufferAttribute(arr,3))
 pine.setIndex(indices);mesh(foliage,pine,new T.MeshStandardMaterial({vertexColors:true,roughness:.89,side:T.DoubleSide}))
-cord(foliage,0x126047,[[sway(6.89),6.89,0],[sway(7.07),7.07,0],[sway(7.36),7.36,0]],.064)
-const tip=group(tree,sway(7.33),7.34*stretch,0),starMat=base(0xffbc32,.47,.27)
-starMat.emissive.setHex(0xf7770a);starMat.emissiveIntensity=.84
-star(tip,starMat,0,0,0,.35);star(tip,shine,0,0,.065,.234);star(tip,shine,0,0,-.059,.234)
-glow(tip,0,0,.11,2.1);glow(tip,0,0,-.11,2.1)
-const bulbs=[],strand=group(tree),wire=[],lampCount=131
+// End the spruce at the collar. The socket sits below the lower star notch.
+const tip=group(tree,0,7.365*stretch,0)
+cyl(tip,gold,0,-.257,0,.039,.204,.082)
+ring(tip,gold,0,-.302,0,.07,.012).rotation.x=PI/2
+function topper(){
+ const pos=[],tints=[]
+ function vertex(i,r,z,tint){
+  const a=i*PI/5,d=r*(i%2?.45:1)
+  pos.push(sin(a)*d,cos(a)*d,z)
+  tints.push(...color(tint).toArray())
+ }
+ for(let i=0;i<10;i++){
+  // Ten ridges of folded gold with a narrow amber bevel.
+  const edge=i%2?0xffb32c:0xffdd57
+  vertex(i,.396,0,0xff8b13);vertex(i,.327,.04,edge);vertex(i+1,.396,0,0xffb522)
+  vertex(i+1,.396,0,0xffb522);vertex(i,.327,.04,edge);vertex(i+1,.327,.04,edge)
+  vertex(i,.327,.04,i%2?0xffcf39:0xfff688)
+  vertex(0,0,.15,0xffffed)
+  vertex(i+1,.327,.04,i%2?0xffe568:0xffffab)
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(tints,3))
+ mesh(tip,g,new T.MeshBasicMaterial({vertexColors:true}))
+}
+topper()
+glow(tip,0,0,-.08,2.48,0xff9226,.83)
+glow(tip,0,0,.17,1.14,0xffd36a,.29)
+const strand=group(tree),wire=[],lampCount=131
 for(let i=0;i<=lampCount;i++){
  let t=i/lampCount,a=t*tau*4.75+.5,y=.96+5.9*t+.093*sin(3*a+1),r=radius(y)+.139
  const pt=[sway(y)+sin(a)*r,y,r*cos(a)];wire.push(pt)
- ball(strand,hot,...pt,.04,.05,.04);bulbs.push(glow(lights,...pt,.44+rand()*.23,0xff981b))
+ ball(strand,hot,...pt,.04,.05,.04)
 }
 cord(strand,gold,wire,.009,500);compact(strand);strand.scale.y=stretch
+// A single point batch for all fairy-light halos, sized like world-space sprites.
+const halos=new T.PointsMaterial({map:soft,color:0xff981b,blending:T.AdditiveBlending,transparent:true,depthWrite:false})
+add(lights,new T.Points(new T.BufferGeometry().setFromPoints(wire.map(pt=>vec(...pt))),halos))
 // Miniatures use local coordinates, facing +Z. The hook is above each model.
 function face(p,x,y,z,d=.14){
  for(let s of [-1,1]){ball(p,ink,x+s*d,y,z,.043,.056,.034);ball(p,white,x+s*d+.009,y+.016,z+.03,.011)}
@@ -494,7 +529,7 @@ function arrange(rows,animate=false){
  }
  updateGrowth(performance.now())
  hover(-1)
- pendingBake=true;dirty=true
+ pendingBake=true;invalidate()
  return arrivals
 }
 let previousCount=0
@@ -503,8 +538,8 @@ let previousCount=0
 const decor=group(tree),ribbon=group(tree)
 const ribbonPath=(t,edge=0)=>{
  const a=2*Math.PI*(t*4.75)+.5
- const y=.96+5.9*t+.093*sin(3*a+1)+.57+.055*sin(2*a)+edge
- const r=radius(y)+.128
+ const y=1.53+5.45*t+.093*sin(3*a+1)+.055*sin(2*a)+edge
+ const r=(radius(y)+.128)*clamp((7.02-y)/.38)*clamp(t/.024)
  return vec(sway(y)+sin(a)*r,y*stretch,cos(a)*r)
 }
 const band=[],faces=[]
@@ -517,17 +552,43 @@ const satin=new T.BufferGeometry()
 satin.setAttribute('position',new T.Float32BufferAttribute(band,3));satin.setIndex(faces);satin.computeVertexNormals()
 mesh(ribbon,satin,new T.MeshStandardMaterial({color:0xb8152c,metalness:.22,roughness:.42,side:T.DoubleSide}))
 for(const e of [-.043,.043])cord(ribbon,gold,Array.from({length:241},(_,i)=>ribbonPath(i/240,e).toArray()),.009,480)
-const baubles=[]
+// Reuse the same small parts across all the decorative baubles.
+const baubles=[],batches=[]
+const template=new T.Group()
+const glass=base(0xb80e20,.4,.22),pearl=base(0xf4e0bc,.4,.22)
+const cap=cyl(template,gold,0,0,0,.052,.066)
+const hanger=rod(template,gold,[0,.03,0],[0,.32,-.42],.01)
+const emblem=star(template,cream,0,0,0,.048)
+function stamp(part,material=part.material){
+ const batch=new T.InstancedMesh(part.geometry,material,33)
+ const poses=[]
+ decor.add(batch)
+ batches.push({batch,poses})
+ return (bauble,y,z,scale=1)=>{
+  part.position.set(0,y,z)
+  part.scale.setScalar(scale)
+  part.updateMatrix()
+  poses.push({bauble,matrix:bauble.matrix.clone().multiply(part.matrix)})
+ }
+}
+const redBall=stamp(mesh(template,sphere,glass))
+const goldBall=stamp(mesh(template,sphere,gold))
+const pearlBall=stamp(mesh(template,sphere,pearl))
+const capAt=stamp(cap),hangAt=stamp(hanger),starAt=stamp(emblem),goldStarAt=stamp(emblem,gold)
 for(let i=0;i<33;i++){
  const a=i*2.4+.03,y=1.16+((i*4)%11)*.487+.11*sin(i*5),r=radius(y)+.191
- const sub=group(decor,sin(a)*r,y*stretch,cos(a)*r)
+ const sub=new T.Object3D()
+ sub.position.set(sin(a)*r,y*stretch,cos(a)*r)
  sub.rotation.y=a
+ sub.updateMatrix()
  const rad=.105+rand()*.053
- ball(sub,i%4===1?gold:base(i%3?0xb80e20:0xf4e0bc,.4,.22),0,0,0,rad)
- cyl(sub,gold,0,rad,0,.052,.066)
- rod(sub,gold,[0,rad+.03,0],[0,rad+.32,-.42],.01)
- star(sub,i%3?cream:gold,0,0,rad,.048)
- compact(sub);baubles.push(sub)
+ const glassAt=i%4===1?goldBall:i%3?redBall:pearlBall
+ glassAt(sub,0,0,rad)
+ capAt(sub,rad,0)
+ hangAt(sub,rad+.175,-.21)
+ const mark=i%3?starAt:goldStarAt
+ mark(sub,0,rad-.005)
+ baubles.push(sub)
 }
 // Fabric loops and two folded tails where the ribbon turns around the tree.
 for(let j=0;j<9;j++){
@@ -547,7 +608,14 @@ for(let j=0;j<9;j++){
 }
 function spaceBaubles(){
  for(const b of baubles)b.visible=!items.some(it=>Math.hypot(it.x-b.position.x,it.z-b.position.z,it.h-b.position.y)<modelSize(items.length)*.69+.25)
+ for(const {batch,poses} of batches){
+  batch.count=0
+  for(const {bauble,matrix} of poses)if(bauble.visible)batch.setMatrixAt(batch.count++,matrix)
+  batch.instanceMatrix.needsUpdate=true
+  batch.boundingSphere=null
+ }
 }
+spaceBaubles()
 const sparkle=group(tree),sparks=[]
 for(let i=0;i<16;i++){
  const dot=glow(sparkle,0,0,0,.1,0xffc759)
@@ -620,20 +688,22 @@ for(let [x,z,s,c,b,a] of [[-1.35,1.25,.88,berry,gold,.18],[-.54,1.88,.55,cream,r
 }
 compact(parcels)
 let width,height,homeDist,homeY,portrait,selected=-1,rot=0,zoom=0,focusY=4.35,dist=1.89,reach=1.65,ang=0,pose=null,velocity=0,grab=null,swing=0
-let cursor=0,goal=0,speed=0,editing=null,now=0,lastFrame=0,dirty=true
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+let cursor=0,goal=0,speed=0,editing=null,now=0,lastFrame=0,frame=null
+const motion=matchMedia('(prefers-reduced-motion: reduce)')
+let reduced=motion.matches
+motion.addEventListener('change',()=>{reduced=motion.matches;invalidate()})
 const wrap=a=>Math.atan2(sin(a),cos(a)),extent=2*Math.tan(camera.fov*PI/360)
 const index=i=>(i%items.length+items.length)%items.length
 const pageWidth=()=>portrait?width:$('reader').offsetWidth
 function resize(){
  width=canvas.clientWidth;height=canvas.clientHeight;portrait=width/height<=.94
- let h=portrait?max(13.17,6.34*height/width):11.75
+ let h=portrait?max(13.17,6.34*height/width):12.36
  homeDist=h/extent;homeY=(portrait?.283:.291)*h
  const pixelScale=min(window.devicePixelRatio||1,1.65,Math.sqrt(2200000/width/height))
  renderer.setPixelRatio(pixelScale);renderer.setSize(width,height,false)
  camera.aspect=width/height;camera.updateProjectionMatrix()
  if(selected>=0&&!pose)frameAt(cursor)
- dirty=true
+ invalidate()
 }
 function nearDistance(it){
  if((editing?.style||editing?.art)&&portrait)return it.size*max(3.38,1.68/camera.aspect,1.48*height/max(height-$('maker').offsetHeight,1))/extent
@@ -669,7 +739,7 @@ function frameAt(c){
  rot=-a.a-wrap(b.a-a.a)*u
  focusY=lerp(a.h,b.h,u);reach=lerp(a.r,b.r,u)
  dist=lerp(nearDistance(a),nearDistance(b),u)+sin(PI*u)*min(2.1,.28+abs(b.h-a.h)*.34)
- zoom=1;ang=0;stories(c);dirty=true
+ zoom=1;ang=0;stories(c);invalidate()
 }
 function navigate(id){
  turning=null
@@ -683,7 +753,7 @@ function navigate(id){
  stories(id)
  const turn=it?wrap(-it.a-rot):0
  pose={time:performance.now(),duration:reduced?0:it&&from>=0?460:540,startRot:rot,turn,fromZoom:zoom,startY:focusY,startD:dist,startR:reach,startAng:ang,lift:it&&from>=0?min(2.8,.4+abs(turn)*.7+abs(it.h-focusY)*.25):0}
- dirty=true
+ invalidate()
 }
 function settle(to,v=0){
  pose=null;goal=to;selected=index(to);speed=v
@@ -699,9 +769,14 @@ function step(d){
  grab=null;settle(goal+d,speed)
 }
 function home(){if(editing)endEdit();else if(selected>=0)navigate(-1)}
+// At rest the canvas retains its last image. Only inputs, arrivals and
+// unfinished transitions or thumbnail work request another WebGL frame.
+function invalidate(){
+ if(frame===null&&!document.hidden)frame=requestAnimationFrame(advance)
+}
 function advance(t){
- requestAnimationFrame(advance)
- if(!pendingBake&&!animating&&!turning&&!dirty&&!pose&&cursor===goal&&abs(velocity)<.005&&abs(swing)<.001&&(reduced||t-lastFrame<66))return
+ frame=null
+ if(document.hidden)return
  const dt=clamp((t-lastFrame)/1000,0,.05)
  lastFrame=now=t
  const growing=updateGrowth(t)
@@ -730,7 +805,8 @@ function advance(t){
  velocity*=Math.exp(-dt*6);rot+=velocity*dt
  }
  swing=lerp(swing,clamp(-velocity*.034,-.12,.12),1-Math.exp(-dt*7))
- draw();dirty=false
+ draw()
+ if(pendingBake||animating||turning||pose||(!grab&&selected>=0&&cursor!==goal)||abs(velocity)>.005||abs(swing)>.001)invalidate()
 }
 function draw(){
  const f=zoom, closeZ=(reach+dist)*scale
@@ -745,10 +821,11 @@ function draw(){
 
  camera.updateMatrixWorld()
  drawOrnaments()
- tip.rotation.y=-rot+.22;tip.rotation.z=-.15
- for(let [i,l] of bulbs.entries())l.material.opacity=(.94+(reduced?0:.19*sin(now*.0026+i*5)))*(1-.47*f)
+ tip.rotation.y=-rot
+ halos.size=.56*scale*2/extent
+ halos.opacity=.94*(1-.47*f)
  backdrop.style.transform='translate('+(-ang*5)+'%,'+(focusY-3.5)*f*2+'%) scale('+(1+f*.28)+')'
- bg.style.filter='blur('+(1.2+f*11)+'px)'
+
  $('dof').style.opacity=String(f*.98)
  renderer.render(scene,camera)
 }
@@ -800,7 +877,7 @@ canvas.onpointermove=e=>{
  }else{
  cursor=g.origin-x/g.span;speed=0;frameAt(cursor)
  }
- dirty=true
+ invalidate()
 }
 function release(e,cancel=false){
  const g=grab
@@ -828,7 +905,7 @@ function release(e,cancel=false){
  navigate(items.reduce((a,b)=>abs(wrap(predict+a.a))<abs(wrap(predict+b.a))?a:b).id)
  }else velocity=reduced?0:clamp(v*3350/min(width,height),-4,4)
  }
- dirty=true
+ invalidate()
 }
 canvas.onpointerup=e=>release(e)
 canvas.onpointercancel=canvas.onlostpointercapture=e=>release(e,true)
@@ -937,7 +1014,6 @@ function showCommunity(data){
   if(!busy&&arrivals.length)announce(arrivals)
  }
  if($('library').open)listPeople()
- dirty=true
 }
 async function sync(poll=false){
  if(loading)return loading
@@ -1016,7 +1092,12 @@ async function save(action){
 $('remove').onclick=()=>$('confirmRemove').showModal()
 $('acceptRemove').onclick=()=>{$('confirmRemove').close();save('DELETE')}
 window.addEventListener('storage',e=>{if(e.key==='tree.changed')sync()})
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
+function visibility(){
+ document.body.classList.toggle('still',document.hidden||!!navigator.connection?.saveData)
+ if(document.hidden){cancelAnimationFrame(frame);frame=null}
+ else{invalidate();sync()}
+}
+document.addEventListener('visibilitychange',visibility)
 window.addEventListener('online',()=>sync())
 window.addEventListener('focus',()=>sync())
 setInterval(()=>sync(true),5500+Math.random()*1200)
@@ -1039,7 +1120,7 @@ function preview(){
  draft.id=0;draft.size=.53;items[0]=draft
  spaceBaubles()
  if(!pose&&selected===draftSlot)frameAt(draftSlot)
- dirty=true
+ invalidate()
 }
 function compose(data=mine){
  $('name').setCustomValidity('')
@@ -1089,7 +1170,7 @@ $('download').onclick=async()=>{
  }catch{notify('Download failed. Try again in your browser.')}
  finally{btn.disabled=false}
 }
-$('spin').oninput=()=>dirty=true
+$('spin').oninput=()=>invalidate()
 $('studio').onclick=()=>compose({name:$('name').value,story:$('story').value,title:'Night Pilot',style:{character:'robot',keepsake:'planet',palette:'midnight',headwear:'space',emblem:'comet'}})
 $('shape').onchange=()=>{
  editing.shape=Number($('shape').value);editing.title=kinds[editing.shape]+(editing.side!==undefined?' & '+kinds[editing.side]:'');$('designTitle').value=editing.title;preview()
@@ -1161,8 +1242,10 @@ $('repair').href=workLink(promptText)
 $('broken').onclose=()=>clearPreviewUrl()
 window.addEventListener('hashchange',openGift)
 $('latest').hidden=!latest()
-refresh();resize();$('loading').hidden=true;requestAnimationFrame(advance)
-openGift();sync()
+bg.addEventListener('load',reflect)
+if(bg.complete)reflect()
+refresh();resize();$('loading').hidden=true
+openGift();visibility()
 let audio;
 function cabin(){
  const a=new AudioContext(),buf=a.createBuffer(1,a.sampleRate*9,a.sampleRate),samples=buf.getChannelData(0);

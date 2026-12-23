@@ -21,7 +21,7 @@ h1,h2,p{margin:0}h1,h2,.brand{font:480 32px/1.08 Fraunces,Georgia,serif;letter-s
 [hidden],.focused .overview,body:not(.focused) .detail,.making .detail,.making header,.making .overview,body:not(.making) #maker{display:none!important}
 #backdrop,#edge,#dof,#scene,#loading{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #backdrop{overflow:hidden}
-#cabin{width:100%;height:100%;display:block;object-fit:cover;object-position:center 80%;transform:scale(1.012)}
+ROOM_CSS
 #scene{pointer-events:auto;touch-action:none;cursor:grab}
 #dof{opacity:0;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);mask-image:radial-gradient(ellipse 24vh 28vh at 32.6% 50%,transparent 84%,black 146%);background:#0003}
 #edge{background:linear-gradient(#100704a6,transparent 17%,transparent 75%,#180a05de),radial-gradient(ellipse,transparent 50%,#16070550)}
@@ -88,7 +88,6 @@ blockquote{color:var(--gold);font:450 22px/1.32 Fraunces;margin:18px 0}
 #loading{display:grid;place-items:center;background:#20100b;font:500 24px Fraunces;text-align:center}
 @media(hover:hover){button:hover,a:hover{background-color:#ffeedb1f}.cta:hover{filter:brightness(1.08)}}
 @media(max-aspect-ratio:94/100){
-#cabin{object-fit:fill;width:186%;margin-left:-43%;height:100%;object-position:50% 50%}
 #dof{mask-image:radial-gradient(ellipse 34vw 22dvh at 50% 30%,transparent 82%,black 147%)}
 .focused #edge{background:linear-gradient(#10070499,transparent 18%,transparent 36%,#10090599 56%,#120a07f2 82%)}
 #reader,#maker{top:auto;transform:none;width:100%;right:0;bottom:0}
@@ -202,7 +201,19 @@ footer .icon{width:46px;height:46px}
 <path id="x" d="m6 6 12 12M6 18 18 6"/>
 <path id="spark" d="M10 3Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 3M19 2v6m-3-3h6"/>
 </defs></svg>
-<div style="position:absolute;inset:0;overflow:hidden"><div id="backdrop"><img id="cabin" alt="" src="data:image/webp;base64,CABIN_WEBP"></div></div>
+<div style="position:absolute;inset:0;overflow:hidden"><div id="backdrop"><div id="room" aria-hidden="true">
+ <picture>
+  <source media="(max-aspect-ratio:4/5)" srcset="/cabin-portrait.webp">
+  <img id="cabin" alt="" fetchpriority="high" src="/cabin.webp">
+ </picture>
+ <div class="ambience">
+  <div id="snow"></div>
+  <div class="light" id="hearth"></div>
+  <div class="light" id="reflection"></div>
+  <div class="light" id="lantern"></div>
+  <div id="fire"><i></i><i></i><i></i></div>
+ </div>
+</div></div></div>
 <canvas id="scene" aria-label="Christmas tree. Drag to rotate. Tap an ornament or use the arrow keys to explore."></canvas>
 <div id="dof"></div><div id="edge"></div>
 <header>

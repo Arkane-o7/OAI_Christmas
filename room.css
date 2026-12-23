@@ -1,0 +1,46 @@
+/* Both the artwork and the effects use this coordinate system. */
+#room{position:absolute;top:80%;left:50%;transform:translate(-50%,-80%);width:100%;height:max(100%,56.28vw)}
+#cabin{display:block;width:100%;height:100%}
+#snow,.light,#fire{position:absolute;pointer-events:none}
+#snow{overflow:hidden;left:0;top:0;width:30.32%;height:64.6%;
+  --panes:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 507 608' preserveAspectRatio='none'%3E%3Cmask id='w'%3E%3Cpath fill='white' d='M0 275 Q44 30 238 30 Q456 30 506 351V604L164 578 0 506Z'/%3E%3Cpath stroke='black' stroke-width='17' d='M179 40L146 582M320 44L301 606M430 142L423 606M0 150L490 263M0 354L507 410'/%3E%3C/mask%3E%3Crect width='100%25' height='100%25' mask='url(%23w)'/%3E%3C/svg%3E");
+  -webkit-mask:var(--panes) 0 0/100% 100%;mask:var(--panes) 0 0/100% 100%}
+#snow::before,#snow::after{content:"";position:absolute;inset:-224px -28px 0;background-image:SNOW_TILE;background-size:224px 224px;animation:snowfall 9s steps(144) infinite}
+#snow::after{opacity:.63;background-position:71px 46px;background-size:152px 152px;animation:distant 12s steps(120) infinite}
+@keyframes snowfall{to{transform:translate3d(27px,224px,0)}}
+@keyframes distant{to{transform:translate3d(-16px,152px,0)}}
+.light{transform:translate(-50%,-50%);background:radial-gradient(closest-side,#ffdf805e,#ff7f173b 43%,#ff720000);animation:kindle 3.7s linear infinite}
+#hearth{left:94.5%;top:65%;width:28%;height:48%}
+#reflection{left:88%;top:80%;width:24%;height:7%;animation-delay:-.08s}
+#lantern{left:93.8%;top:36.7%;width:11%;height:19%;animation-duration:5.1s}
+@keyframes kindle{0%,100%,37%,74%{opacity:.22}10%,40%,66%,90%{opacity:.68}20%,46%,86%{opacity:.39}31%,57%,79%{opacity:.96}}
+#fire{left:91.2%;width:6.5%;top:54%;height:14%}
+#fire i{position:absolute;bottom:14%;left:16%;height:73%;width:52%;transform-origin:50% 100%;
+ background:radial-gradient(ellipse 49% 49% at center,#fffeb4 5%,#ffe955bf 45%,#ff920000 100%);animation:flame 1.27s ease-in-out infinite alternate}
+#fire i+i{left:39%;height:92%;animation-duration:.89s;animation-delay:-.31s}
+#fire i:last-child{left:0;height:52%;animation-duration:.71s}
+#fire::before,#fire::after{content:"";position:absolute;left:19%;bottom:43%;width:2px;height:2px;border-radius:50%;background:#ffeca4;box-shadow:0 0 4px 1px #ff8b0b;animation:ember 3.1s linear infinite}
+#fire::after{left:76%;animation-delay:-1.8s;animation-duration:4.3s}
+@keyframes ember{
+ 0%,46%{transform:translate(0,0);opacity:0}
+ 56%{opacity:1}
+ 75%{transform:translate(5px,-2vh);opacity:.7}
+ 100%{transform:translate(-3px,-4.2vh);opacity:0}
+}
+@keyframes flame{
+ 0%,60%{transform:scale(.85,.71) skewX(-7deg);opacity:.52}
+ 30%,100%{transform:scale(.78,1.05) skewX(8deg);opacity:.92}
+ 80%{transform:scale(1,.83) skewX(1deg);opacity:.68}
+}
+@media(max-aspect-ratio:4/5){
+ #room{height:100%}
+ #snow{top:22%;height:44%;width:21.25%;
+  --panes:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 380 193 761' preserveAspectRatio='none'%3E%3Cmask id='w'%3E%3Cpath fill='white' d='M0 381Q171 459 193 657V1124L0 1139Z'/%3E%3Cpath stroke='black' stroke-width='16' d='M10 381V1140M84 381V1140M149 381V1140M0 585L193 653M0 777L193 819M0 947L193 961'/%3E%3C/mask%3E%3Crect y='380' width='193' height='761' mask='url(%23w)'/%3E%3C/svg%3E")}
+ #hearth{left:94%;top:64%;width:58%;height:28%}
+ #reflection{left:92%;top:74%;width:38%;height:5%}
+ #lantern{left:83%;top:34.9%;width:21%;height:11%}
+ #fire{left:88%;width:12%;top:58.8%;height:7.7%}
+}
+.focused #room{filter:blur(5px)}
+:is(.focused,.still,body:has(dialog[open])) .ambience{display:none}
+@media(prefers-reduced-motion:reduce){.ambience{display:none}}
