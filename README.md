@@ -1,41 +1,23 @@
-# The Collective Christmas
+# Virtual Christmas Tree
 
-Created by [@sammy-ryed](https://github.com/sammy-ryed) for the OpenAI Student Collective.
+The public site is https://virtual-christmas-tree.vercel.app/
 
-[Visit the cabin](https://the-collective-christmas.sammy-ryed.chatgpt.site)
+Run npm ci, npm test and npm run build with Node 22. Vercel builds dist and serves api/tree.js. Link a private Vercel Blob store to supply BLOB_READ_WRITE_TOKEN on the server. Use a separate nonproduction store for development. Never expose the token to a client. Static hosting alone cannot publish contributions.
 
-A walkable Christmas room built with React, TypeScript and Three.js. Explore the firelit cabin, make a s’more, unwrap presents or watch the children play in the snow. The room uses WebGL 2 and works with a mouse, keyboard or touch.
+## Visitor flow
 
-## Controls
+Create my ornament opens ChatGPT Work requesting GPT-6.3 Astra. The visitor signs in if needed and sends the prefilled request. Model selection, memory, availability and prompt prefill depend on the visitor's account and client. The site cannot read anyone's ChatGPT history. If the prompt disappears, reopen from the original tab or copy the request from the help panel. The pencil also offers an entirely manual builder.
 
-- Drag to look around. Move with WASD, the arrow keys or the touch pad.
-- Select an object to inspect it. The menu also lists all six stops.
-- Use Back to return to where you were standing. In the room, Home or Reset view restores the opening shot.
-- The menu includes motion, sound and power-saving settings. Sound starts off.
+In the reply, Preview my ornament opens an editable design at /art/. ChatGPT supplies original geometry using variable cross sections, extruded outlines, curved wires, ellipsoids, boxes, and rings. No executable model code is accepted. The browser generates meshes and applies materials and hanging hardware. Save 3D exports a GLB of just the sculpture. The earlier /make/, #gift and #pair formats are still supported. Keep both Vercel rewrites. The original design and caption are visible to anyone with the link, in history and potentially in request logs. Reloading the link restores the original design.
 
-## Visiting and contributing
+Only Hang on public tree or Update public ornament publishes a contribution. The public API returns the model, title, nickname, story and revision. Visitors should use a nickname and avoid identifying details. The HTTP-only browser cookie lasts up to one year. Clearing it, switching browsers, or closing an incognito session loses editing access. This is one contribution per browser cookie, not verified identity. A user can contribute again from another browser.
 
-The cabin is open to everyone. The shared tree is for invited members. Open your invitation link and sign in with ChatGPT to join. Returning members can use **Menu → Member sign-in**. Member names, uploaded artwork and shared gift messages stay inside the invited group.
+## Operation
 
-## Local development
+The app renders 40 spots per page and allows up to 600 published models. Examples fill unused spots. Search covers all contributors. A visible tree checks for updates roughly every 12 to 14 seconds, with a short cached version check and incremental refresh. Focus also refreshes. Editing pauses routine polls. Public changes can take multiple checks to appear. No redeploy is needed.
 
-Use Node.js 22.22.3 or a compatible newer version with built-in SQLite, plus npm.
+The private winter/community-v1.json blob holds one-way ownership identifiers, public fields, slot, revision and update time. Writes batch per warm worker, compare the stored version and retry conflicts. The API validates geometry, revision and origin and requires explicit consent. It is an open link without automated content moderation or strong abuse protection. Monitor the Vercel Usage and Blob dashboards during an event. A local capacity test cannot guarantee hosting quotas or burst performance. For sustained public traffic plan for account-based controls, stronger rate limiting and database-backed storage.
 
-```sh
-npm ci
-npm run dev
-```
+For manual moderation, on a trusted machine with the server token configured, run `node moderate.mjs list`. Review the entry. To remove one published revision permanently use `node moderate.mjs remove <revision> --confirm`. A concurrent edit aborts removal. Review again before retrying. Never share the token or put it in the project archive.
 
-Open the loopback URL printed by Vite. The local server simulates the host and stores its own SQLite database and images in `.private/`. Use a separate browser profile when trying a local invitation. Keep this development server on loopback.
-
-Append `?members=0`, `?members=50` or `?members=100` to preview read-only layouts with fictional aliases.
-
-## Checks
-
-```sh
-npm test
-npm run build
-npm run preview
-```
-
-The tests use isolated local storage. The regular build produces a Vite client. The hosted app also uses a Worker, platform-provided identity, D1 and R2. Hosted settings, credentials, participant data and local renders are excluded from this repository.
+Three.js, DM Sans and Fraunces notices are embedded in the build. The cabin background is generated artwork.
