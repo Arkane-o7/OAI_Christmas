@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import {randomBytes,randomUUID} from 'node:crypto'
+import {mock} from 'node:test'
 import {createHandler} from './lib/tree-handler.mjs'
-import {change,capacity,giftCapacity,publicTree} from './lib/community.mjs'
+import {change,capacity,giftCapacity,publicTree,treePath} from './lib/community.mjs'
 import {expand} from './lib/tree-state.mjs'
 
 const random=()=>randomBytes(32).toString('hex')
@@ -94,6 +95,133 @@ assert.equal(replacement.slot,snapshot.gifts[0].slot)
 assert.notEqual(replacement.id,snapshot.gifts[0].id)
 assert.equal((await call(coordinator)).body.myGift,null)
 console.log('Coordinator grant, separate ownership, custom 3D gifts, deltas, deletion and non-reusable links passed')
+
+// Follow one author from the public tree to an invitation, then through
+// expiry, reopening the link and a host rotating or disabling invitations.
+async function revisitGift(){
+ const storage=memory(),jar={}
+ const instance=coordinatorKey=>createHandler({store:storage,coordinatorKey,signingSecret})
+ const request=(serve,body,method,visitor=jar)=>call(visitor,body,method,'/api/tree',serve)
+ const first=instance(invite)
+ const initial=await request(first)
+ assert.match(initial.headers['Set-Cookie'],/^__Host-tree-owner=[a-f0-9]{64}; Secure; HttpOnly; SameSite=Lax; Path=\/; Max-Age=31536000$/)
+ const owner=jar['__Host-tree-owner']
+ const ornament=(await request(first,{design,public:true,previous:null})).body.records[0]
+ const opened=await request(first,{invite})
+ assert.equal(opened.status,200)
+ assert.equal(opened.headers['Cache-Control'],'private, no-store')
+ assert.equal(jar['__Host-tree-owner'],owner)
+ const pass=jar['__Host-tree-coordinator']
+ const expiry=Number(pass.split('.')[0])*1000
+ const returning=instance(invite)
+ const welcome=(await request(returning)).body
+ assert.equal(welcome.mine,ornament.slot)
+ assert.equal(welcome.coordinator,true)
+ assert.equal(welcome.invitesReady,true)
+ const original=(await request(returning,gift)).body.gifts[0]
+ const edit={...gift,previous:original.revision,design:{...gift.design,story:'A second snowfall'}}
+ const locked=async serve=>{
+  const tree=(await request(serve)).body
+  assert.equal(tree.coordinator,false)
+  assert.equal(tree.myGift,null)
+  assert.equal(tree.mine,ornament.slot)
+  assert.equal(tree.gifts[0].id,original.id)
+  for(const method of ['POST','DELETE']){
+   const refused=await request(serve,edit,method)
+   assert.equal(refused.status,403)
+   assert.equal(refused.body.code,'COORDINATOR_REQUIRED')
+  }
+ }
+ // Even if a browser sends an expired cookie, the server must enforce the deadline.
+ let now=expiry-1
+ const clock=mock.method(Date,'now',()=>now)
+ try{
+  assert.equal((await request(returning)).body.myGift,original.slot)
+  now=expiry
+  await locked(returning)
+  assert.equal((await request(returning,{invite})).status,200)
+  assert.notEqual(jar['__Host-tree-coordinator'],pass)
+  const updated=await request(returning,edit)
+  assert.equal(updated.status,200)
+  const revised=updated.body.gifts[0]
+  assert.equal(revised.id,original.id)
+  assert.equal(revised.slot,original.slot)
+  assert.equal(revised.design.story,edit.design.story)
+  assert.notEqual(revised.revision,original.revision)
+  assert.deepEqual(updated.body.records,[ornament])
+
+  const replacementKey=random(),rotated=instance(replacementKey),disabled=instance()
+  await locked(rotated)
+  assert.equal((await request(rotated,{invite})).body.code,'INVALID_INVITE')
+  assert.equal((await request(rotated,{invite:replacementKey})).status,200)
+  assert.equal((await request(rotated)).body.myGift,original.slot)
+  await locked(disabled)
+  assert.equal((await request(disabled,{invite:replacementKey})).body.code,'INVITES_DISABLED')
+  assert.equal(jar['__Host-tree-owner'],owner)
+  const saved=await request(disabled,{design:{...design,title:'Home'},public:true,previous:ornament.revision})
+  assert.equal(saved.status,200)
+  assert.deepEqual(saved.body.gifts,[revised])
+
+  // A second browser with the same invite can publish, but cannot claim this author's gift.
+  const other={}
+  const fresh=instance(replacementKey)
+  assert.equal((await request(fresh,{invite:replacementKey},'POST',other)).status,200)
+  const view=(await request(fresh,undefined,'GET',other)).body
+  assert.equal(view.coordinator,true)
+  assert.equal(view.mine,null)
+  assert.equal(view.myGift,null)
+  assert.equal((await request(fresh,{...gift,previous:revised.revision},'DELETE',other)).status,409)
+  const second=await request(fresh,gift,'POST',other)
+  assert.equal(second.status,200)
+  assert.notEqual(second.body.myGift,revised.slot)
+  assert.deepEqual(second.body.gifts[0],revised)
+ }finally{clock.mock.restore()}
+}
+await revisitGift()
+console.log('Seven-day expiry, renewal, key rotation, disabled invites and independent browser ownership passed')
+
+const preview='winter/sammyworks-preview-v1.json'
+const production='winter/sammyworks-production-v1.json'
+assert.equal(treePath({}),preview)
+assert.equal(treePath({VERCEL_ENV:'preview',TREE_USE_LIVE:'1'}),preview)
+assert.equal(treePath({VERCEL_ENV:'production'}),production)
+assert.equal(treePath({VERCEL_ENV:'production',TREE_USE_LIVE:'0'}),production)
+assert.equal(treePath({VERCEL_ENV:'production',TREE_USE_LIVE:'1'}),'winter/growing-tree-v2.json')
+for(const missing of [undefined,'','  ']){
+ const hosted=createHandler({store:memory(),coordinatorKey:invite,signingSecret:missing})
+ const jar={}
+ const attempt=await call(jar,{invite},'POST','/api/tree',hosted)
+ assert.equal(attempt.status,503)
+ assert.equal(attempt.body.code,'INVITES_DISABLED')
+ assert.deepEqual(jar,{})
+ const unconfigured=(await call(jar,undefined,'GET','/api/tree',hosted)).body
+ assert.equal(unconfigured.coordinator,false)
+ assert.equal(unconfigured.invitesReady,false)
+}
+const local=createHandler({store:memory(),coordinatorKey:invite,local:true})
+const loopback={host:'127.0.0.1:4318',origin:'http://127.0.0.1:4318'}
+const browser={}
+assert.equal((await call(browser,{invite},'POST','/api/tree',local,loopback)).status,200)
+assert.equal((await call(browser,undefined,'GET','/api/tree',local,loopback)).body.coordinator,true)
+assert.equal((await call(browser,gift,'POST','/api/tree',local,loopback)).status,200)
+console.log('Preview and production isolation, hosted signing configuration and local invitations passed')
+
+// A shared link may land on a different worker with an older cached tree.
+const shared=memory()
+const worker=()=>createHandler({store:shared,coordinatorKey:invite,signingSecret})
+const a=worker(),b=worker(),author={}
+assert.deepEqual((await call({},undefined,'GET','/api/tree',a)).body.gifts,[])
+assert.equal((await call(author,{invite},'POST','/api/tree',b)).status,200)
+assert.equal((await call(author,gift,'POST','/api/tree',b)).status,403) // No owner cookie yet.
+assert.equal((await call(author,undefined,'GET','/api/tree',b)).body.coordinator,true)
+const placed=await call(author,gift,'POST','/api/tree',b)
+assert.equal(placed.status,200)
+const sharedView=await call({},undefined,'GET','/api/tree',a)
+assert.deepEqual(sharedView.body.gifts,placed.body.gifts)
+assert.equal(sharedView.body.myGift,null)
+assert.equal(sharedView.body.coordinator,false)
+assert.equal(sharedView.headers['Cache-Control'],'private, no-store')
+console.log('Freshly shared presents are immediately visible across two workers')
 
 const legacy={slot:2,owner:'a',revision:randomUUID(),updated:1000,design}
 const first=publicTree([legacy],'a').records[0]

@@ -1,7 +1,7 @@
 import {makeParcel} from './wrapping.mjs'
 import {setupBox} from './box.mjs'
 import {postcards} from './postcards.mjs'
-import {presentRequest} from './gift.mjs'
+import {presentRequest,invitationToken} from './gift.mjs'
 import {growth,modelSize,branches,route,radius,stretch} from './lib/branches.mjs'
 import {miniatures,edgeScale} from './miniatures.mjs'
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
@@ -16,6 +16,14 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 const $=s=>document.getElementById(s),PI=Math.PI,tau=2*PI,{sin,cos,min,max,abs,pow}=Math
 const clamp=(v,a=0,b=1)=>max(a,min(b,v)),lerp=(a,b,f)=>a+(b-a)*f,vec=(x,y,z)=>new T.Vector3(x,y,z),color=c=>new T.Color(c)
 let seed=44;function rand(){seed=(seed*16807)%2147483647;return seed/2147483647}
+// Strip an incoming grant before initializing WebGL, even if rendering fails.
+function takeInvite(){
+ if(!/^#coordinator(?:=|$)/.test(location.hash))return null
+ const value=location.origin+'/'+location.hash
+ history.replaceState(null,'',location.pathname)
+ return invitationToken(value,location.origin)||''
+}
+let firstInvite=takeInvite()
 const canvas=$('scene'),scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.035,65)
 let renderer
 try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'})}catch(e){$('loading').textContent='This 3D scene needs WebGL 2. Try a browser with graphics acceleration enabled.';throw e}
@@ -1387,7 +1395,7 @@ function refresh(){
  $('create').classList.toggle('owned',mySlot!==null)
  $('create').setAttribute('aria-description',mySlot!==null?'Go to your ornament':'Opens ChatGPT Work with your ornament request')
  $('add').querySelector('span').textContent=mine?'Edit mine':'Design by hand'
- $('privacy').textContent=blocked&&received?'Open the private coordinator link in this browser, then return here to post your present.':full?'All spots are taken. You can still preview your design.':giftMode?'Your name, present and note will be public. Keep this browser and your coordinator link to edit them.':publicNotice
+ $('privacy').textContent=blocked&&received?'Your draft is here. Use your private link to unlock posting in this browser.':full?'All spots are taken. You can still preview your design.':giftMode?'Your name, present and note will be public. Keep this browser and your coordinator link to edit them.':publicNotice
  $('hint').textContent=offline?'Reconnecting to the tree…':!received?'Lighting the tree…':n?'':'Be the first to hang an ornament'
  $('hint').hidden=!!(received&&n&&!offline)
  $('count').textContent=n+(n===1?' ornament':' ornaments')+(gifts.length?' · '+gifts.length+(gifts.length===1?' gift':' gifts'):'')
@@ -1398,7 +1406,10 @@ function refresh(){
  $('counter').hidden=$('prev').hidden=$('next').hidden=amount<2
  $('remove').hidden=current===null
  $('removeTitle').textContent=giftMode?'Remove your present?':'Remove your ornament?'
- $('hang').disabled=busy||!received||offline||full||blocked
+ const needLink=blocked&&received&&!offline
+ $('useInvite').hidden=!needLink
+ $('hang').hidden=needLink
+ $('hang').disabled=busy||!received||offline||full||blocked||exchanging
  $('hang').textContent=busy?'Saving…':offline?'Reconnecting…':!received?'Checking tree…':blocked?'Coordinator link required':full?'No spots left':giftMode?(current!==null?'Update public present':'Leave under the tree'):current!==null?'Update public ornament':'Hang on public tree'
 }
 let arrivalTimer,turning=null
@@ -1433,7 +1444,7 @@ function showCommunity(data){
  const owned=recordAt(mySlot)
  mine=owned?.design??legacy
  version=data.version||0;pulse=data.pulse||null
- if(unlocked){showPass=false;notify('Gift tag unlocked. Your draft is ready.')}
+ if(unlocked){showPass=false;$('inviteDialog').close();notify('Gift pass unlocked. Your draft is ready.')}
  if(gettingOwner||unlocked){previous=recordAt(ownSlot())?.revision??null;gettingOwner=false
   if(editing&&!$('name').value)$('name').value=ownDesign()?.name||''
  }
@@ -1465,8 +1476,8 @@ function showCommunity(data){
   else{navigate(-1);notify('This keepsake is no longer on the tree.')}
  }else if(showPass){
   showPass=false
-  if(coordinator)openPresent()
-  else notify('Open your coordinator link in the same browser with cookies enabled.')
+  if(coordinator){if(!editing)openPresent()}
+  else askForInvite('Allow site cookies, then try your private link again.')
  }else if(!wasReady&&items.length&&!reduced&&!sessionStorageSafe('seen')){
   $('directions').hidden=false
   sessionStorageSafe('seen','1')
@@ -1537,7 +1548,9 @@ async function save(action){
  try{
   const r=await fetch('/api/tree'+(version?'?after='+version:''),{method:action,headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:giftMode?'gift':'ornament',public:true,previous,design:action==='POST'?editing:undefined}),signal:AbortSignal.timeout(35000)})
   const result=await r.json()
-  if(!r.ok){if(giftMode&&r.status===403)coordinator=false
+  if(!r.ok){if(giftMode&&result.code==='COORDINATOR_REQUIRED'){
+     coordinator=false;askForInvite('Your pass expired. Use your private link again to keep this draft.');return
+    }
     notify(result.error||'Couldn’t save. Try again.');return}
   clearPreviewUrl()
   closePreview()
@@ -1614,6 +1627,7 @@ function compose(data=ownDesign()){
  $('shape').value=editing.shape??0
  $('pickShape').querySelector('span').textContent=kinds[editing.shape??0]
  if(giftMode)$('makerTitle').textContent='Your present'
+ $('styleDone').textContent=giftMode?'Review my present':'Review my ornament'
  if(editing.name==='Me'&&(editing.art||editing.style||editing.parts))editing.name=ownDesign()?.name||''
  $('name').placeholder=giftMode?'Your public name':'Public nickname'
  $('name').setAttribute('aria-label',$('name').placeholder)
@@ -1699,7 +1713,8 @@ function mode(asGift){
 function openPresent(){
  $('giftVisit').hidden=myGift===null
  $('giftManual').lastChild.textContent=myGift===null?'Design by hand':'Edit my present'
- $('presentIntro').textContent=myGift===null?'Tell ChatGPT what to leave for everyone. Open the preview, sign your gift tag and add a note.':'Your present is on the rug. You can change the message, make a replacement or take a look.'
+ $('presentHeading').textContent=myGift===null?'Leave a present':'Your present'
+ $('presentIntro').textContent=myGift===null?'Tell ChatGPT what to make. Open the preview, add your name and leave it under the tree for everyone to unwrap.':'Your present is under the tree. Edit the note here or ask ChatGPT to make a replacement.'
  $('present').showModal()
 }
 $('coordinate').onclick=openPresent
@@ -1738,22 +1753,54 @@ function clearPreviewUrl(){
  if(/^\/(present|art|make)\//.test(location.pathname)||/^#(gift|pair|keepsake)=/.test(location.hash))history.replaceState(null,'','/')
 }
 $('latest').onclick=()=>{const d=latest();if(d)startEditor(d)}
-async function openGift(){
- const hash=location.hash
- if(hash.startsWith('#coordinator=')){
-  history.replaceState(null,'','/')
-  exchanging=true
-  try{
-   const resp=await fetch('/api/tree',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({invite:hash.slice(13)}),signal:AbortSignal.timeout(10000)})
-   const result=await resp.json()
-   if(!resp.ok||result.coordinator!==true)notify(result.error||'This invitation has expired.')
-   else showPass=!editing
-  }catch{notify('Could not check this invitation. Reopen the link to retry.')}
-  finally{exchanging=false}
-  if(loading)await loading
-  await sync()
-  return
+function askForInvite(message=''){
+ $('inviteURL').value=''
+ $('inviteError').hidden=!message
+ $('inviteError').textContent=message
+ if(!$('inviteDialog').open)$('inviteDialog').showModal()
+}
+$('useInvite').onclick=()=>askForInvite()
+$('inviteDialog').onclose=()=>{$('inviteURL').value=''}
+$('inviteForm').onsubmit=e=>{
+ e.preventDefault()
+ const token=invitationToken($('inviteURL').value,location.origin)
+ $('inviteURL').value=''
+ redeem(token)
+}
+async function redeem(token){
+ if(exchanging||busy)return
+ if(!token){askForInvite('Paste the full coordinator link for this tree. A public gift link won’t work.');return}
+ exchanging=true
+ $('unlock').disabled=true
+ $('unlock').textContent='Checking your link…'
+ $('inviteError').hidden=true
+ let issue=''
+ try{
+  const resp=await fetch('/api/tree',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({invite:token}),redirect:'error',signal:AbortSignal.timeout(10000)})
+  const result=await resp.json()
+  if(!resp.ok||result.coordinator!==true)issue=result.code==='INVITES_DISABLED'
+   ?'Invitations are off. Ask the host to enable gifts on this tree.'
+   :result.code==='INVALID_INVITE'?'This link is no longer valid. Ask the host for the latest one.':'Couldn’t check the link. Please try again.'
+ }catch{issue='Couldn’t reach the tree. Check your connection and paste the link again.'}
+ finally{
+  exchanging=false
+  $('unlock').disabled=false
+  $('unlock').textContent='Unlock my present'
  }
+ if(issue){askForInvite(issue);return}
+ // An older request may still be carrying cookies from before redemption.
+ if(loading)await loading
+ $('inviteDialog').close()
+ showPass=true
+ await sync()
+ if(offline)notify('The tree is reconnecting. Leave this tab open.')
+}
+async function openGift(){
+ const tokenFromLink=firstInvite??takeInvite()
+ firstInvite=null
+ if(tokenFromLink!==null){await redeem(tokenFromLink);return}
+ const hash=location.hash
  if(hash.startsWith('#keepsake=')){
   linkWanted=hash.slice(10)
   if(received)await sync()

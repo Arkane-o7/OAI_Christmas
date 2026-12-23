@@ -113,7 +113,16 @@ const sparse=route([seats[599],seats[401],seats[9]])
 assert.deepEqual(sparse.map(s=>s.slot).sort((a,b)=>a-b),[9,401,599])
 console.log('One continuous camera route, stable branch positions and growth through 600 contributions passed')
 
-import {presentRequest} from './gift.mjs'
+import {presentRequest,invitationToken} from './gift.mjs'
+import {randomBytes} from 'node:crypto'
+const passKey=randomBytes(32).toString('hex')
+const siteOrigin='https://tree.example'
+const privateURL=siteOrigin+'/#coordinator='+passKey
+assert.equal(invitationToken(' '+privateURL+' ',siteOrigin),passKey)
+for(const wrong of [passKey,privateURL.slice(0,-1),privateURL+'abc',privateURL.replace('#','?'),
+ privateURL.replace('tree.example','other.example'),privateURL.replace('https:','http:'),
+ privateURL.replace('tree.example','user@tree.example'),privateURL.replace('/#','/present/#'),
+ privateURL.replace('coordinator','keepsake')])assert.equal(invitationToken(wrong,siteOrigin),null)
 const presentPrompt=presentRequest('https://example.org',k)
 assert.ok(presentPrompt.includes('https://example.org/present/art/'))
 assert.ok(presentPrompt.includes('Preview my present'))

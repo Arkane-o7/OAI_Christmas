@@ -1,8 +1,8 @@
-# Virtual Christmas Tree
+# A Collective Christmas
 
 The public site is https://virtual-christmas-tree.vercel.app/. This branch is a separate preview. See [Presents under the tree](COORDINATORS.md) for coordinator access, preview data isolation and production configuration.
 
-Run npm ci, npm test and npm run build with Node 22. Vercel builds dist and serves api/tree.js. Link a private Vercel Blob store to supply BLOB_READ_WRITE_TOKEN on the server. Use a separate nonproduction store for development. Never expose the token to a client. Static hosting alone cannot publish contributions.
+Run `npm ci` and `npm run check` with Node 22. The checks run the tests, build the site and validate the production bundle and server imports. Vercel builds dist and serves api/tree.js. Link a private Vercel Blob store to supply BLOB_READ_WRITE_TOKEN on the server. Use a separate nonproduction store for development. Never expose the token to a client. Static hosting alone cannot publish contributions.
 
 ## Local preview
 
@@ -21,6 +21,8 @@ Only an explicit publish or update action in the editor changes the shared tree.
 One continuous tree holds up to 600 contributions. The launch tree starts with fairy lights, ribbon, bows and traditional baubles. Only published contributions appear in search, the counter and the camera tour. Each gets a stable branch position. As people join, the tree scales up from its base. Drag to rotate. Hover or touch and hold an ornament to see its maker and title. Tap a model to open its story. Drag a focused model to turn it. Swipe elsewhere in the scene or use the arrows to move to the next story. Ornament box supports name and title search, recent contributions, surprise picks and coordinator gifts. Search opens a separate directory of makers. The button with four corners hides the controls for photos. Tap the scene or press Escape to restore them.
 
 Each published contribution has a public `/#keepsake=<id>` link. Editing keeps the link. Deleting the piece retires it. Save story renders the 3D model into an original knitted 1080 × 1920 PNG on that device. Use the native share sheet where supported or save the file for Instagram. The site does not post to social media.
+
+After deploying to your chosen host, use `npm run invite -- https://your-tree-host` in a private terminal with the matching server key to check the host and prepare a coordinator message. Open the invitation yourself before sharing it. See [the host checklist](COORDINATORS.md#before-you-share).
 
 Coordinator invitations unlock a separate present in addition to a regular ornament. Returning from ChatGPT through `/present/art/...` keeps the gift preview separate. The server verifies the coordinator cookie before accepting any gift changes. The public can unwrap the models and read their gift tags.
 

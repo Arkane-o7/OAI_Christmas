@@ -66,6 +66,16 @@ export function workLink(prompt,parameter='prompt'){
  return url.href
 }
 
+// Accept only the host's complete private link, never a shared gift or a link
+// for another tree. The form does not navigate to the pasted address.
+export function invitationToken(value,origin){
+ try{
+  const url=new URL(value.trim())
+  if(url.origin!==origin||url.username||url.password||url.pathname!=='/'||url.search)return null
+  return /^#coordinator=([a-f0-9]{64})$/.exec(url.hash)?.[1]??null
+ }catch{return null}
+}
+
 // The return URL marks a draft as a present. It carries no grant or invitation.
 export function presentRequest(origin,kinds){
  const instructions=requestFor(origin+'/present',kinds)
