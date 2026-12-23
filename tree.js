@@ -712,7 +712,7 @@ function nearDistance(it){
 }
 const cards=Array.from({length:3},()=>{
  const node=document.createElement('article')
- node.innerHTML='<h1></h1><p></p><small></small>'
+ node.innerHTML='<small></small><h1></h1><p></p>'
  $('pages').append(node)
  return node
 })
@@ -722,10 +722,8 @@ function stories(c){
  for(let j=i-1;j<=i+1;j++){
  const el=cards[(j%3+3)%3],it=items[index(j)]
  if(el.item!==it){
- el.item=it
- el.children[0].textContent=it.title
- el.children[1].textContent=it.story
- el.children[2].textContent=it.owner
+ el.item=it;el.children[0].textContent=it.owner
+ el.children[1].textContent=it.title;el.children[2].textContent=it.story
  }
  el.setAttribute('aria-hidden',String(j!==i))
  el.style.transform='translate3d('+((j-c)*100)+'%,0,0)'
@@ -962,12 +960,10 @@ function refresh(){
  if($('count').textContent!==count)$('count').textContent=count
  if($('hint').textContent!==caption)$('hint').textContent=caption
  $('hint').hidden=!caption
- document.body.classList.toggle('tall',n>=60)
- document.body.classList.toggle('hide-tagline',n>=250)
  $('browse').hidden=!n
  $('find').hidden=!n
  $('counter').hidden=$('prev').hidden=$('next').hidden=n<2
- $('handLabel').textContent=mine?'Edit my ornament':'Design by hand'
+ $('add').ariaLabel=$('add').title=mine?'Edit my ornament':'Design by hand'
  $('remove').hidden=mySlot===null
  $('hang').disabled=busy||!received||offline||previewOnly
  $('hang').textContent=busy?'Saving…':offline?'Connecting to tree…':!received?'Checking tree…':mySlot!==null?'Update public ornament':n>=capacity?'Tree full':'Hang on public tree'

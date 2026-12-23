@@ -8,8 +8,7 @@
 <link rel="icon" href="/star.svg" type="image/svg+xml"><title>Virtual Christmas Tree</title>
 <style>
 @font-face{font-family:Hanken;src:url(data:font/woff2;base64,$hanken-grotesk);font-weight:100 900;font-display:swap}
-@font-face{font-family:Lettering;src:url(data:font/woff2;base64,$great-vibes);font-display:swap}
-@font-face{font-family:Newsreader;src:url(data:font/woff2;base64,$newsreader);font-weight:200 800;font-display:swap}
+@font-face{font-family:Bricolage;src:url(data:font/woff2;base64,$bricolage-grotesque);font-weight:200 800;font-display:swap}
 ROOM_CSS
 INTERFACE_CSS
 </style>
@@ -20,7 +19,7 @@ INTERFACE_CSS
 <path id="spark" d="M10 3Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 3M19 2v6m-3-3h6"/>
 <path id="out" d="M6 18 18 6M7 6h11v11"/>
 <path id="pen" d="m4 16-1 5 5-1 13-13a2.83 2.83 0 0 0-4-4L4 16zm10-10 4 4"/>
-<g id="ornament"><path d="M9 7V4.5h6V7M12 4.5a1.8 1.8 0 1 1 .1 0"/><circle cx="12" cy="14" r="7.7"/><path d="M8 14h8m-4-4v8"/></g>
+<g id="ornament"><rect x="9" y="4" width="6" height="5" rx="1" fill="#b78331" stroke="none"/><circle cx="12" cy="3.2" r="2" stroke="#a67424"/><circle cx="12" cy="14.3" r="8.7" fill="#b32a28" stroke="none"/><circle cx="11.55" cy="13.6" r="7.85" fill="#df4937" stroke="none"/><path d="M12 7.5Q12 14 18 14 12 14 12 21 12 14 6 14 12 14 12 7.5" fill="#fff5cd" stroke="none"/><path d="m6.6 10.8 1.35-1.45" stroke="#ffbea5"/></g>
 </defs></svg>
 <div style="position:absolute;inset:0;overflow:hidden"><div id="backdrop"><div id="room" aria-hidden="true">
  <picture>
@@ -34,34 +33,18 @@ INTERFACE_CSS
 <canvas id="scene" aria-label="Christmas tree. Drag to rotate. Tap an ornament or use the arrow keys to explore."></canvas>
 <div id="dof"></div><div id="edge"></div>
 <header>
-<div class="brand overview"><h1>Virtual Christmas Tree</h1><div id="hint" role="status" aria-live="polite">Lighting the tree…</div><p>One tree. A little piece of everyone.</p></div>
+<div class="brand overview"><img src="$star" width="46" height="53" alt=""><span>Virtual Christmas Tree<small>One tree. A little piece of everyone.</small></span></div>
 <button id="home" class="soft detail"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>Back to tree</button>
 <button hidden id="find" aria-label="Find an ornament" class="icon soft"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></button>
 </header>
 <footer class="overview">
-<a id="create" target="_blank" rel="noopener noreferrer" aria-description="Opens ChatGPT Work with your ornament request">
- <svg class="ribbon" viewBox="0 0 344 72" preserveAspectRatio="none" aria-hidden="true">
-  <defs>
-   <linearGradient id="silk">
-    <stop stop-color="#870f20"/><stop offset=".07" stop-color="#bb2430"/><stop offset=".38" stop-color="#ae1723"/>
-    <stop offset=".83" stop-color="#a41120"/><stop offset=".96" stop-color="#b51f2c"/><stop offset="1" stop-color="#790c1f"/>
-   </linearGradient>
-   <g id="tail">
-    <path fill="#8f1321" d="M2 18Q27 13 61 14L62 64Q35 63 1 70L16 41Z"/>
-    <path stroke="#edb467" stroke-width=".8" d="M5 22L36 18M5 65L44 60"/>
-    <path fill="#520a17" d="M40 53L62 64L62 44Z"/>
-   </g>
-  </defs>
-  <use href="#tail"/><use href="#tail" transform="translate(344) scale(-1 1)"/>
-  <path fill="url(#silk)" d="M40 9Q172 -7 304 9V53Q304 57 300 57Q172 43 44 57Q40 57 40 53Z"/>
-  <path stroke="#f5c978" stroke-width=".95" d="M40 13Q172 -3 304 13M40 53Q172 38 304 53"/>
- </svg>
- <span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ornament"/></svg><span id="createLabel">Create my ornament</span></span>
-</a>
-<div class="row actions">
- <button id="browse" hidden>Browse <span id="count" aria-live="polite"></span></button>
- <button id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#pen"/></svg><span id="handLabel">Design by hand</span></button>
-</div>
+<div id="hint" role="status" aria-live="polite">Lighting the tree…</div>
+<div class="row dock" role="group" aria-label="Ornament actions">
+<button id="browse" hidden><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Browse<small id="count" aria-live="polite"></small></span></button>
+<div class="create-set">
+<a class="cta" id="create" target="_blank" rel="noopener noreferrer" aria-description="Opens ChatGPT Work with your ornament request"><svg viewBox="0 0 24 24"><use href="#ornament"/></svg><span id="createLabel">Create my ornament</span></a>
+<button id="add" aria-label="Design by hand" title="Design by hand"><svg viewBox="0 0 24 24"><use href="#pen"/></svg></button>
+</div></div>
 </footer>
 <section id="reader" class="detail" aria-label="Ornament stories">
 <div id="pages" aria-live="polite"></div>
@@ -85,25 +68,23 @@ INTERFACE_CSS
 <button type="button" id="latest">Latest draft</button>
 <button type="button" id="remove" hidden>Remove</button></div>
 </form>
-<dialog id="confirmRemove" aria-labelledby="removeTitle"><h2 id="removeTitle">Remove your ornament?</h2><p>This removes it from the public tree for everyone.</p><div class="row"><button data-close class="soft pill">Keep it</button><button class="cta" id="acceptRemove">Remove</button></div></dialog>
+<dialog id="confirmRemove" aria-labelledby="removeTitle"><h2 id="removeTitle">Remove your ornament?</h2><p>It will disappear for everyone and the spot will open up.</p><div class="row"><button data-close class="soft pill">Keep it</button><button class="cta" id="acceptRemove">Remove</button></div></dialog>
 <dialog id="library" aria-labelledby="findTitle"><div class="head"><h2 id="findTitle">Find an ornament</h2><button class="icon" data-close aria-label="Close search"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button></div><div class="query"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input id="search" type="search" aria-label="Search" placeholder="Search names or ornaments"></div><div id="people"></div></dialog>
 <dialog id="broken" aria-labelledby="brokenTitle"><h2 id="brokenTitle">Incomplete preview</h2><p>This link is missing part of the 3D drawing. Ask ChatGPT to resend the whole link, or start a fresh design.</p><a id="repair" class="cta" target="_blank" rel="noopener noreferrer">Try again with ChatGPT</a><button data-close class="soft pill">Close</button></dialog>
 <dialog id="connect" aria-labelledby="waitingTitle">
 <button data-close class="icon dismiss" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button>
-<h2 id="waitingTitle" tabindex="-1" autofocus>Finish in ChatGPT</h2>
-<ol>
- <li>In ChatGPT Work, choose GPT‑6.3 Astra if available and send the request.</li>
- <li>Open <strong>Preview my ornament</strong> in the reply to check your design before you hang it.</li>
-</ol>
+<img class="festoon" alt="" src="$baubles" width="166" height="90">
+<h2 id="waitingTitle" tabindex="-1" autofocus>Make it yours</h2>
+<p>In ChatGPT Work, choose GPT‑6.3 Astra if available and send the request. Tap <strong>Preview my ornament</strong> in the reply to return here.</p>
 <a id="retry" class="cta" target="_blank" rel="noopener noreferrer">Reopen ChatGPT Work <svg viewBox="0 0 24 24"><use href="#out"/></svg></a>
-<button id="manual"><svg viewBox="0 0 24 24"><use href="#pen"/></svg>Design by hand</button>
+<button id="manual" class="soft"><svg viewBox="0 0 24 24"><use href="#pen"/></svg>Design by hand</button>
 <details><summary>Need help with ChatGPT?</summary>
 <p>If the request is missing, copy it into Work. For a different design, try another idea.</p>
 <div class="row"><button id="copyBrief" type="button" class="soft">Copy request</button>
 <a id="fallback" class="soft" target="_blank" rel="noopener noreferrer">New idea <svg viewBox="0 0 24 24"><use href="#out"/></svg></a></div>
 <textarea id="brief" readonly hidden aria-label="Design request"></textarea>
 </details>
-<p class="note">Anyone with the preview link can see your design and caption. Hanging it makes it public.</p>
+<p class="note">Anyone with your preview link can see the design and caption. You choose whether to hang it on the public tree.</p>
 </dialog>
 <button id="arrival" hidden aria-live="polite"><span id="arrivalText"></span><span>View <svg viewBox="0 0 24 24"><use href="#arrow"/></svg></span></button>
 <div id="notice"  role="status" hidden></div>

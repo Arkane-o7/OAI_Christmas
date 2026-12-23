@@ -24,7 +24,7 @@ The private `winter/growing-tree-v2.json` blob holds one-way ownership identifie
 
 For manual moderation, on a trusted machine with the server token configured, run `node moderate.mjs list`. Review the entry. To remove one published revision permanently use `node moderate.mjs remove <revision> --confirm`. A concurrent edit aborts removal. Review again before retrying. Never share the token or put it in the project archive.
 
-Three.js, Hanken Grotesk, Newsreader and Great Vibes notices are embedded in the build. The cabin background is generated artwork.
+Three.js, Hanken Grotesk and Bricolage Grotesque notices are embedded in the build. The cabin background is generated artwork.
 
 ## Cabin rendering
 
