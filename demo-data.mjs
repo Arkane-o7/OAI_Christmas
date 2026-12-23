@@ -49,12 +49,43 @@ const ornaments=[
  figure('Lux','Orbit Delivery','A cake floats beautifully in zero gravity. The frosting is another story.','astronaut','cake','space','berry','star'),
  toy('Dew','Mushroom Inn','Free rooms for any snail caught in the snow. Knock twice on the stem.',13,'#e33635'),
  toy('Lark','Kitchen Encore','Two wooden spoons and a saucepan were all we needed for a full house.',35,'#448ccc'),
- toy('Twig','The Early Riser','Moved the alarm to sunrise. Nobody told me that was three months away.',24,'#fa9943')
+ toy('Twig','The Early Riser','Moved the alarm to sunrise. Nobody told me that was three months away.',24,'#fa9943'),
+ toy('Mira','A Patch of Sky','My sister traced the constellations on our balcony ceiling in chalk. We can see them even in the rain.',28,'#485da6'),
+ toy('Aashi','An Extra Cup','On the first cold morning of December, the tea stall uncle remembered my order.',5,'#c44462'),
+ figure('Kavi','Rabbit on Keys','A blank page, a sleeping rabbit and one long line of the letter F.','rabbit','laptop','headphones','marine','bolt'),
+ toy('Yuki','Carrot Thief','Our dog sat beside the snowman for an hour, waiting for his nose to fall off.',11,'#34898d'),
+ toy('Mei','Parcel for the Moon','Five paper planes left my window on Christmas Eve. One came back with a reply.',2,'#e04d39'),
+ toy('Tashi','Socks Only','Half my suitcase was full of presents on the way there. On the way home, it was all hand-knit socks.',22,'#8159b7'),
+ figure('Rani','Pocket Ocean','My nephew calls every wave a whale saying hello. I wave back now.','penguin','whale','beanie','frost','snow'),
+ toy('Uma','The Lucky Pencil','Borrowed it before my first exam. Ten exams later, it barely reaches the sharpener.',20,'#ff9d32'),
+ toy('Basil','Pudding Patrol','The bell goes on the fridge handle at midnight. We all know why.',16,'#eeb743'),
+ toy('Ari','Table for Eight','Our tiny table seats four. Somehow all eight of us fit when the cake arrives.',26,'#de5c78'),
+ figure('Zee','Second Controller','I used to let my little cousin win. This year I asked for tips.','cat','gamepad','crown','lilac','spark'),
+ toy('Bo','One Small Step','Wore my helmet to breakfast on launch day. The orange juice took some figuring out.',0,'#409ab8'),
+ toy('Teo','Back Seat Choir','Our car radio broke halfway home. We sang the only verse we all knew for 84 kilometres.',30,'#b42d49'),
+ toy('Ida','December Bloom','A marigold opened in a cracked mug on my windowsill the day I got the keys.',29,'#e7842f'),
+ figure('Neel','The Quiet Car','My grandfather knows every station by the sound of the tea sellers.','bear','train','pilot','midnight','heart'),
+ toy('Kiki','Box Inspector','The cat rejected a brand-new bed and chose the cardboard it came in.',17,'#df866a'),
+ toy('Nova','Two, One, Wait','The countdown was perfect until someone remembered we left the snacks on Earth.',10,'#ef403b'),
+ toy('Ivy','First Past the Tape','Finished my first 5K just as they started packing up. A friend held up a scarf for me to run through.',34,'#daa238'),
+ figure('Reed','Balcony Gig','Played three chords to the neighbours. Someone two floors up joined in on flute.','fox','guitar','beret','sunset','music'),
+ toy('Aya','Paint Water','My resolution is to keep the brush jar and my tea on opposite sides of the desk.',31,'#6d60ae'),
+ toy('Wren','The Spare Key','My flatmate cut me a key before I moved in. It had a tiny red heart on it.',23,'#e02c55'),
+ toy('Rumi','House Rules','The youngest player gets to move the knight however she likes. She is still undefeated.',36,'#434080'),
+ figure('Luna','One Bright Window','When our street lost power, every balcony lit up with phone torches and someone started singing.','owl','star','beanie','rose','comet'),
+ toy('Noor','Moon on the Line','Mum and I looked up at the same moon on a video call. Her side of it had better weather.',1,'#f6ae40'),
+ toy('Haru','Hotel Bathtub','The blue rubber whale has been with us on every holiday since I was four.',25,'#317bd1'),
+ toy('Asha','The Strawberry Tax','A berry for the cake, a berry for the cook. The last row looks a bit bare.',21,'#df2544'),
+ figure('Nico','Library Ghost','The librarian found my missing scarf tucked inside the biggest atlas. Apparently I had been to Iceland.','panda','book','wizard','spruce','leaf'),
+ toy('Olive','Out of Office','Taught my desk robot to wave when a message comes in. It deserves a week off too.',38,'#36a09f'),
+ toy('Jai','The Empty Box','We wrap one empty box every year. Inside is a clue to where Dad hid the real presents.',15,'#ce2b50'),
+ toy('Bea','Through the Hedge','Every December a fox visits the garden at dusk. We have an agreement about the fallen apples.',8,'#e7832d')
 ]
 const gifts=[
  figure('Pepper','The Last Slice','For the crew who stayed to stack chairs. I hid the good pizza behind the salad.','fox','pizza','santa','spruce','heart'),
  toy('Indie','A Roll of Firsts','For every first-timer who showed up alone and left in the group photo.',4,'#d33551'),
- figure('Clover','Tiny Night Shift','For everyone who kept the lights on past midnight. Your next coffee is on me.','robot','coffee','headphones','lilac','music')
+ figure('Clover','Tiny Night Shift','For everyone who kept the lights on past midnight. Your next coffee is on me.','robot','coffee','headphones','lilac','music'),
+ figure('Sunny','The First Hello','For everyone who spotted a new face at the door and pulled up a chair. You made this place feel like home.','rabbit','cottage','beanie','berry','heart')
 ]
 
 export function demoRows(n,g){

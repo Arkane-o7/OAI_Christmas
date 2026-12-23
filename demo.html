@@ -5,7 +5,7 @@
 <meta name="description" content="One tree. A little piece of everyone. Explore the 3D cabin, meet the ornaments and create your own keepsake.">
 <meta name="theme-color" content="#211109">
 <meta name="referrer" content="no-referrer">
-<link rel="icon" href="/star.svg" type="image/svg+xml"><title>Virtual Christmas Tree</title>
+<link rel="icon" href="/star.svg" type="image/svg+xml"><title>A Collective Christmas</title>
 <style>
 @font-face{font-family:Hanken;src:url(data:font/woff2;base64,$hanken-grotesk);font-weight:100 900;font-display:swap}
 @font-face{font-family:Bricolage;src:url(data:font/woff2;base64,$bricolage-grotesque);font-weight:200 800;font-display:swap}
@@ -102,23 +102,34 @@ BOX_CSS
 <button class="overview" id="topper" aria-label="Coloured tree lights" aria-pressed="false" title="Try the coloured lights">
  <span aria-hidden="true"><svg viewBox="0 0 43 21"><path d="M42 4Q21 2 2 15m5-10L2 15l12 4"/></svg><i id="lightHint">Tap the star</i></span>
 </button>
-<div id="tags" class="overview"></div>
 <div id="senders" class="overview" role="group" aria-label="Presents from the coordinators">
  <button id="earlier" aria-label="Previous presents" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
  <button id="later" aria-label="More presents" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
 </div>
 <header>
- <div class="brand overview"><i><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-snowflake"/></svg></i><div>Virtual Christmas Tree<small>One tree. A little piece of everyone.</small></div></div>
+ <div class="brand overview">
+  <svg aria-hidden="true" class="mitten" viewBox="0 0 58 68">
+   <g transform="rotate(-18 29 34)">
+    <path fill="#81182e" stroke="none" d="M16 55C8 49 7 41 7 30V19C7 1 36-1 39 18l1 12 4-4c7-5 15 4 10 11L38 54Z"/>
+    <path fill="#d93449" stroke="#ffb49d" stroke-width="1.15" d="M15 53C10 45 8 40 8 29V18C10 0 36 1 38 18l1 14 6-6c6-5 14 3 8 10L37 53Z"/>
+    <path stroke="#ff8477" stroke-width="2.2" d="M13 24v-5q1-10 11-10"/>
+    <path fill="#ffeed5" stroke="#a84844" stroke-width="1" d="M11 48q-3 0-3 4v7q0 4 4 4l27-1q4 0 4-4v-7q0-4-4-4Z"/>
+    <path stroke="#d9ae96" stroke-width="1.4" stroke-dasharray="2 3" d="m12 55 28-1"/>
+    <use href="#i-snowflake" width="24" height="24" x="12" y="16" color="#fff0cf"/>
+   </g>
+  </svg>
+  <div><small>A Collective</small> Christmas</div>
+ </div>
  <button id="home" class="soft detail"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-arrow-left"/></svg>Back to tree</button>
  <div id="mobileCount" class="overview"></div>
  <div class="row tools">
-  <button id="find" hidden class="soft" aria-label="Find an ornament"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-search"/></svg><span>Find a friend</span></button>
-  <button type="button" id="quiet" class="soft icon overview" aria-label="Hide controls" title="Hide controls"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-eye-off"/></svg></button>
+  <button id="find" hidden aria-label="Search names and ornaments" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-search"/></svg><span>Search</span></button>
+  <button type="button" id="quiet" class="overview" aria-label="Hide controls" title="View tree without controls"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
  </div>
 </header>
 <button type="button" id="reveal" class="icon" aria-label="Show controls" title="Show controls"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-eye"/></svg></button>
 <div class="overview" id="coordinatorBar" hidden><button id="coordinate"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-gift"/></svg><span>Leave a present</span></button></div>
-<div class="overview" id="directions" hidden>Drag to turn · Tap a keepsake</div>
+<div class="overview" id="directions" hidden>Drag to turn · Tap to open</div>
 <footer class="overview">
  <div id="hint" role="status" aria-live="polite">Lighting the tree…</div>
  <div class="dock">
@@ -194,6 +205,6 @@ BOX_CSS
 </dialog>
 <button id="arrival" hidden aria-live="polite"><span id="arrivalText"></span><span>View <svg viewBox="0 0 24 24"><use href="#arrow"/></svg></span></button>
 <div id="notice"  role="status" hidden></div>
-<div id="label" hidden></div><div id="loading" role="status"><div><img src="$star" alt="" width="78" height="86"><span>Lighting the tree…</span></div></div>
+<div id="label" aria-hidden="true"><bdi id="makerName"></bdi><bdi id="miniTitle"></bdi></div><div id="loading" role="status"><div><img src="$star" alt="" width="78" height="86"><span>Lighting the tree…</span></div></div>
 <script>TREE_JS</script>
 </body></html>

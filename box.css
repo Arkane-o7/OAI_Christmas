@@ -1,15 +1,18 @@
 /* A paper insert above a walnut tray with individual velvet wells. */
 dialog#ornamentBox{
-  --paper:#fff4d9;
+  --paper:#fff5e1;
   --ink:#32192a;
-  --oxblood:#501427;
-  --ice:#b8dced;
-  --edge:clamp(7px,1.15vw,12px);
+  --oxblood:#68142c;
+  --edge:clamp(6px,1.15vw,11px);
+  --ob-height:100dvh;
+  --ob-top:0px;
   --grain:repeating-linear-gradient(177deg,#fed5aa13 0 1px,transparent 1px 4px,#310e191c 4px 5px,transparent 5px 11px),
     repeating-linear-gradient(1deg,#42151a12 0 2px,transparent 2px 7px);
-  width:min(824px,calc(100% - 32px));
+  position:fixed;
+  inset:var(--ob-top) 0 max(0px,calc(100dvh - var(--ob-height) - var(--ob-top)));
+  width:min(852px,calc(100% - 32px));
   max-width:none;
-  max-height:calc(100dvh - max(18px,env(safe-area-inset-top)) - max(18px,env(safe-area-inset-bottom)));
+  max-height:calc(var(--ob-height) - max(14px,env(safe-area-inset-top)) - max(14px,env(safe-area-inset-bottom)));
   margin:auto;
   padding:var(--edge);
   overflow:hidden;
@@ -23,7 +26,11 @@ dialog#ornamentBox{
   text-align:left;
   isolation:isolate;
 }
-#ornamentBox[open]{display:flex;flex-direction:column}
+#ornamentBox[open]{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);
+}
 #ornamentBox::backdrop{background:#210f1caa;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 #ornamentBox button{
   padding:0;
@@ -35,12 +42,12 @@ dialog#ornamentBox{
   letter-spacing:0;
   cursor:pointer;
   touch-action:manipulation;
+  transform:none;
 }
 #ornamentBox button:disabled{opacity:.54;cursor:default}
 #ornamentBox button:focus-visible,#ornamentBox input:focus-visible{outline:3px solid #224b62;outline-offset:1px}
 #ornamentBox .ob-lid{
-  flex:none;
-  padding:clamp(12px,2vw,20px) clamp(16px,3vw,28px) 0;
+  padding:clamp(12px,2vw,18px) clamp(16px,3vw,26px) 0;
   border-radius:6px 6px 2px 2px;
   background:repeating-linear-gradient(89deg,#81342306 0 1px,transparent 1px 4px),
     linear-gradient(#fffaeb77,#fff4d900 68%,#e9c69c42),var(--paper);
@@ -55,13 +62,13 @@ dialog#ornamentBox{
 #ornamentBox h2{
   margin:0;
   color:var(--oxblood);
-  font:italic 700 clamp(29px,4vw,44px)/1.06 Georgia,'Times New Roman',serif;
-  letter-spacing:-.048em;
+  font:400 clamp(30px,4vw,42px)/1.12 Letter,Georgia,serif;
+  letter-spacing:0;
   outline:none;
 }
 #ornamentBox .ob-close{width:44px;flex:none;margin-right:-8px;border-radius:50%}
-#ornamentBox .ob-close svg{width:24px;height:24px}
-#ornamentBox .ob-actions{margin-top:14px}
+#ornamentBox .ob-close svg{width:21px;height:21px}
+#ornamentBox .ob-actions{margin-top:12px}
 #ornamentBox .ob-actions label{position:relative;flex:1;min-width:0}
 #ornamentBox label svg{
   position:absolute;
@@ -77,8 +84,8 @@ dialog#ornamentBox{
   margin:0;
   padding:9px 10px 9px 42px;
   height:44px;
-  border:1px solid #b08d75;
-  border-radius:7px;
+  border:1px solid #cca496;
+  border-radius:8px;
   background:#fffdf4;
   box-shadow:inset 0 2px 4px #75484612;
   color:var(--ink);
@@ -86,6 +93,7 @@ dialog#ornamentBox{
   user-select:text;
 }
 #ornamentBox input::placeholder{color:#755355}
+#ornamentBox input:focus{outline:2px solid #a81d3d;outline-offset:-1px;box-shadow:0 0 0 4px #a81d3d0e}
 #ornamentBox .ob-lucky{
   flex:none;
   padding:0 17px;
@@ -106,7 +114,7 @@ dialog#ornamentBox{
   bottom:0;
   left:0;
   right:0;
-  height:4px;
+  height:3px;
   border-radius:2px 2px 0 0;
   background:#ac253e;
 }
@@ -119,8 +127,9 @@ dialog#ornamentBox{
 #ornamentBox.ob-picker .ob-index{display:none}
 #ornamentBox.ob-picker .ob-actions{margin-bottom:20px}
 #ornamentBox .ob-drawer{
-  display:flex;
-  flex-direction:column;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);
   margin-top:var(--edge);
   min-height:0;
   border-radius:3px 3px 6px 6px;
@@ -129,7 +138,10 @@ dialog#ornamentBox{
 }
 #ornamentBox .ob-tray{
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr));
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  /* Preserve the full thumbnail and text of every card as the tray fills. */
+  grid-auto-rows:max-content;
+  min-height:0;
   gap:clamp(5px,.9vw,9px);
   padding:1px;
   align-content:start;
@@ -141,9 +153,9 @@ dialog#ornamentBox{
   scrollbar-color:#e9b691 #642822;
   touch-action:pan-y pinch-zoom;
 }
+#ornamentBox.ob-picker .ob-tray{grid-template-columns:repeat(5,minmax(0,1fr))}
 #ornamentBox .ob-well,#ornamentBox .ob-empty{
-  overflow:hidden;
-  border-radius:5px;
+  border-radius:6px;
   border:1px solid #40101f;
   background:repeating-linear-gradient(47deg,#ffd0ba08 0 1px,transparent 1px 3px),
     repeating-linear-gradient(133deg,#2608170a 0 1px,transparent 1px 4px),
@@ -153,17 +165,29 @@ dialog#ornamentBox{
 #ornamentBox .ob-well{
   position:relative;
   min-width:0;
+  min-height:max-content;
   display:flex;
   flex-direction:column;
-  gap:0;
-  padding:8px;
+  align-items:center;
+  gap:8px;
+  padding:12px 10px 10px;
   isolation:isolate;
   justify-content:space-between;
   scroll-margin:4px;
-  transform:none;
+  transition:background-color .16s ease;
+}
+#ornamentBox:not(.ob-directory) .ob-well::before{
+  content:"";
+  position:absolute;
+  inset:1px;
+  border-radius:inherit;
+  pointer-events:none;
+  background:#ffdaa9;
+  opacity:0;
+  transition:opacity .16s ease;
 }
 #ornamentBox .ob-well[aria-pressed=true]{
-  outline:3px solid var(--ice);
+  outline:3px solid var(--paper);
   outline-offset:-4px;
 }
 #ornamentBox .ob-well:focus-visible,#ornamentBox .ob-empty button:focus-visible{
@@ -171,15 +195,17 @@ dialog#ornamentBox{
   outline-offset:-4px;
 }
 #ornamentBox .ob-thumb{
+  position:relative;
+  flex:none;
   display:grid;
   grid-template-columns:minmax(0,1fr);
   grid-template-rows:minmax(0,1fr);
-  width:min(90%,clamp(96px,17dvh,148px));
-  aspect-ratio:1;
+  width:var(--thumb,clamp(104px,14dvh,134px));
+  height:var(--thumb,clamp(104px,14dvh,134px));
   place-items:center;
   pointer-events:none;
-  margin:1px 0 6px;
 }
+#ornamentBox.ob-picker .ob-well{--thumb:clamp(88px,12dvh,108px)}
 #ornamentBox .ob-thumb canvas{
   position:static;
   display:block;
@@ -187,9 +213,8 @@ dialog#ornamentBox{
   width:100%;
   min-width:0;
   min-height:0;
-  height:auto;
+  height:100%;
   filter:drop-shadow(0 6px 4px #200519aa);
-  transition:transform .2s ease-out;
 }
 #ornamentBox .ob-thumb:empty:before{
   content:"";
@@ -200,50 +225,147 @@ dialog#ornamentBox{
 }
 #ornamentBox .ob-thumb span{color:var(--paper);font:italic bold 48px Georgia,serif}
 #ornamentBox .ob-label{
+  position:relative;
   display:block;
+  flex:none;
   margin:auto 0 0;
-  width:min(100%,220px);
-  padding:6px;
-  border-radius:2px;
+  width:100%;
+  padding:7px 6px;
+  border-radius:3px;
   background:linear-gradient(108deg,#ecd6b1,#fff7df 17%,#fff3d9 80%,#efd5ae);
   color:var(--ink);
   box-shadow:0 2px 5px #22071b61;
   text-align:center;
 }
-#ornamentBox .ob-label bdi{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.24}
-#ornamentBox .ob-label bdi+bdi{font-size:13px;color:#724047;font-weight:500;margin-top:1px}
+#ornamentBox .ob-label bdi{display:block;overflow-wrap:anywhere;white-space:normal;line-height:1.24}
+#ornamentBox .ob-label bdi:first-child{font:730 16px/1.2 Bricolage,Hanken,sans-serif}
+#ornamentBox .ob-label bdi+bdi{font-size:14px;color:#724047;font-weight:500;margin-top:2px}
 #ornamentBox .ob-ribbon{
   position:absolute;
-  top:9px;
-  left:0;
-  padding:4px 12px 4px 8px;
-  font-size:11px;
-  font-weight:800;
-  line-height:1;
-  background:var(--ice);
-  color:#1e3c51;
-  clip-path:polygon(0 0,100% 0,93% 50%,100% 100%,0 100%);
+  top:0;
+  left:9px;
+  display:grid;
+  place-items:center;
+  width:27px;
+  height:34px;
+  padding-bottom:5px;
+  background:var(--paper);
+  color:#931539;
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%);
 }
-#ornamentBox .ob-ribbon+.ob-thumb{padding-top:15px}
-#ornamentBox .ob-well[aria-pressed=true] .ob-label{background:var(--ice)}
+#ornamentBox .ob-ribbon svg{width:17px;height:17px;stroke-width:2}
+#ornamentBox .ob-well[aria-pressed=true] .ob-label{color:var(--paper);background:#67132f}
 #ornamentBox .ob-empty{
   color:var(--paper);
   text-align:center;
   padding:clamp(22px,8dvh,60px) 18px;
   overflow:auto;
 }
-#ornamentBox .ob-empty p{color:inherit;font:italic 600 21px/1.3 Georgia,serif;margin:0}
+#ornamentBox .ob-empty p{color:inherit;font:680 20px/1.3 Bricolage,Hanken,sans-serif;margin:0}
 #ornamentBox .ob-empty button{text-decoration:underline;text-underline-offset:4px;margin-top:8px;padding:0 12px}
+
+/* Keep the directory's paper header still while the results scroll beneath it. */
+dialog#ornamentBox.ob-directory{
+  --gutter:clamp(14px,3vw,28px);
+  width:min(784px,calc(100% - 28px));
+  height:min(720px,86dvh);
+  padding:0;
+  border-color:#f6dec6;
+  background:var(--paper);
+  box-shadow:0 4px 0 #a66d60,0 24px 65px #1f03128a;
+}
+#ornamentBox.ob-directory .ob-lid{
+  background:transparent;
+  padding-inline:var(--gutter);
+  border-radius:0;
+  box-shadow:inset 0 -1px #b576693d;
+}
+#ornamentBox.ob-directory .ob-drawer{
+  margin:0;
+  background:none;
+  box-shadow:none;
+}
+#ornamentBox.ob-directory .ob-tray{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0 18px;
+  padding:4px calc(var(--gutter) - 8px) 12px;
+  scrollbar-color:#b06875 transparent;
+}
+#ornamentBox.ob-directory :is(.ob-well,.ob-empty){
+  border:none;
+  background:none;
+  box-shadow:none;
+  color:var(--oxblood);
+}
+#ornamentBox.ob-directory .ob-well{
+  --thumb:58px;
+  flex-direction:row;
+  justify-content:flex-start;
+  gap:14px;
+  padding:12px 8px;
+  border-radius:8px;
+}
+#ornamentBox.ob-directory .ob-well::after{
+  content:"";
+  position:absolute;
+  inset:auto 8px 0;
+  height:1px;
+  background:#8f4c4c21;
+}
+#ornamentBox.ob-directory .ob-thumb{
+  background:#f1dbbf70;
+  border-radius:50%;
+  padding:3px;
+}
+#ornamentBox.ob-directory .ob-thumb:empty:before{border-color:#ab566369}
+#ornamentBox.ob-directory .ob-thumb span{color:var(--oxblood);font-size:32px}
+#ornamentBox.ob-directory .ob-thumb canvas{filter:drop-shadow(0 3px 2px #58162a33)}
+#ornamentBox.ob-directory .ob-label{
+  flex:1;
+  width:auto;
+  min-width:0;
+  margin:0;
+  padding:0;
+  background:none;
+  box-shadow:none;
+  text-align:left;
+}
+#ornamentBox.ob-directory .ob-label bdi:first-child{font-size:18px}
+#ornamentBox.ob-directory .ob-label bdi+bdi{margin-top:3px;font-size:15px}
+#ornamentBox.ob-directory .ob-ribbon{
+  position:static;
+  clip-path:none;
+  background:none;
+  flex:none;
+  padding:0;
+  width:22px;
+}
+#ornamentBox.ob-directory .ob-ribbon svg{width:19px;height:19px}
+#ornamentBox.ob-directory :is(.ob-well,.ob-empty button):focus-visible{outline-color:#a61d3c}
+
 @media(hover:hover){
   #ornamentBox .ob-close:hover{background:#af344118}
   #ornamentBox [data-filter]:hover{color:#96182e}
   #ornamentBox .ob-lucky:enabled:hover{background:#8c1c30}
-  #ornamentBox .ob-well:hover canvas{transform:translateY(-3px) rotate(-3deg) scale(1.04)}
+  #ornamentBox:not(.ob-directory) .ob-well:hover::before{opacity:.11}
+  #ornamentBox.ob-directory .ob-well:hover{background-color:#b61d390c}
+}
+@media(max-width:746px){
+  #ornamentBox .ob-tray{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #ornamentBox.ob-picker .ob-tray{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #ornamentBox .ob-well{--thumb:112px}
+  #ornamentBox.ob-picker .ob-well{--thumb:92px}
+}
+@media(max-width:649px){
+  #ornamentBox.ob-directory .ob-tray{grid-template-columns:minmax(0,1fr)}
+  #ornamentBox.ob-directory .ob-well{--thumb:50px;padding-block:10px;gap:12px}
+  #ornamentBox.ob-directory .ob-label bdi:first-child{font-size:17px}
+  #ornamentBox.ob-directory .ob-label bdi+bdi{font-size:14px}
 }
 @media(max-width:575px){
-  dialog#ornamentBox{width:calc(100% - 16px)}
-  #ornamentBox .ob-lid{padding:6px 11px 0}
-  #ornamentBox h2{font-size:clamp(24px,7.4vw,34px)}
+  dialog#ornamentBox,dialog#ornamentBox.ob-directory{width:calc(100% - 16px)}
+  #ornamentBox .ob-lid{padding:7px 11px 0}
+  #ornamentBox h2{font-size:clamp(24px,7.9vw,34px)}
   #ornamentBox .ob-actions{gap:7px;margin-top:6px}
   #ornamentBox .ob-lucky{font-size:14px;gap:6px;padding-inline:10px}
   #ornamentBox .ob-lucky svg{width:16px}
@@ -253,39 +375,49 @@ dialog#ornamentBox{
   #ornamentBox [role=status]{font-size:12px}
   #ornamentBox [data-filter]{padding-inline:3px;font-size:14px}
   #ornamentBox.ob-picker .ob-actions{margin-bottom:12px}
-  #ornamentBox .ob-tray{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}
-  #ornamentBox .ob-well{padding:7px}
-  #ornamentBox .ob-thumb{width:min(88%,114px)}
-  #ornamentBox .ob-label{font-size:14px}
-  #ornamentBox .ob-label bdi+bdi{font-size:12px}
-  #ornamentBox.ob-picker .ob-tray{grid-template-columns:repeat(auto-fit,minmax(min(100%,95px),1fr))}
-  #ornamentBox.ob-picker .ob-label{padding:5px 2px;font-size:13px}
-  #ornamentBox.ob-picker .ob-well{padding:5px}
+  #ornamentBox .ob-tray{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ornamentBox .ob-well{--thumb:min(31vw,118px);padding:10px 7px 7px}
+  #ornamentBox .ob-label{padding:6px 4px}
+  #ornamentBox .ob-label bdi:first-child{font-size:15px}
+  #ornamentBox .ob-label bdi+bdi{font-size:13px}
+  #ornamentBox .ob-ribbon{left:6px;width:23px;height:29px}
+  #ornamentBox .ob-ribbon svg{width:15px;height:15px}
+  #ornamentBox.ob-picker .ob-tray{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #ornamentBox.ob-picker .ob-label{padding:5px 2px}
+  #ornamentBox.ob-picker .ob-label bdi:first-child{font-size:14px}
+  #ornamentBox.ob-picker .ob-well{--thumb:min(21vw,85px);padding:8px 5px 5px}
 }
-@media(max-width:380px){
-  #ornamentBox .ob-lucky svg,#ornamentBox label svg{display:none}
-  #ornamentBox input{padding-inline:8px}
+@media(max-width:390px){
+  #ornamentBox .ob-lucky span{display:none}
+  #ornamentBox .ob-lucky{width:44px}
+  #ornamentBox .ob-lucky svg{width:20px}
+  #ornamentBox .ob-unit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #ornamentBox [role=status]{font-size:14px}
+  #ornamentBox .ob-label bdi:first-child{font-size:14px}
+}
+@media(max-width:350px){
+  #ornamentBox.ob-picker .ob-tray{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ornamentBox.ob-picker .ob-well{--thumb:82px}
+  #ornamentBox .ob-line{gap:4px}
+  #ornamentBox .ob-label bdi+bdi{font-size:12px}
 }
 @media(max-height:490px){
-  dialog#ornamentBox{--edge:6px;max-height:calc(100dvh - 14px)}
+  dialog#ornamentBox{--edge:6px;max-height:calc(var(--ob-height) - 14px)}
   #ornamentBox .ob-lid{padding:2px 10px 0}
   #ornamentBox .ob-line{float:left;width:37%}
   #ornamentBox h2{font-size:clamp(21px,3.5vw,28px)}
   #ornamentBox .ob-close{position:absolute;right:15px}
   #ornamentBox .ob-actions{margin:0 46px 0 38%;gap:6px}
   #ornamentBox .ob-lucky{padding-inline:9px}
-  #ornamentBox .ob-lucky svg{display:none}
   #ornamentBox .ob-index{clear:both;margin-top:0}
   #ornamentBox.ob-picker .ob-actions{margin-bottom:5px}
-  #ornamentBox .ob-tray{grid-template-columns:repeat(auto-fit,minmax(min(100%,124px),1fr))}
-  #ornamentBox .ob-thumb{width:min(86%,90px);margin-bottom:2px}
-  #ornamentBox .ob-well{padding:5px}
+  #ornamentBox:not(.ob-directory) .ob-well{--thumb:min(21vw,80px);padding:5px;gap:5px}
   #ornamentBox .ob-label{font-size:14px;padding:4px}
 }
 @media(max-height:490px) and (max-width:555px){
-  #ornamentBox .ob-line{float:none;width:auto}
+  #ornamentBox .ob-line{float:none;width:auto;min-height:44px}
   #ornamentBox .ob-actions{margin:0}
 }
-@media(prefers-reduced-motion:reduce){
-  #ornamentBox .ob-well:hover canvas{transform:none}
+@media(max-height:490px) and (min-width:391px){
+  #ornamentBox .ob-lucky svg{display:none}
 }

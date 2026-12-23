@@ -6,7 +6,7 @@ Run npm ci, npm test and npm run build with Node 22. Vercel builds dist and serv
 
 ## Local preview
 
-Run `npm run dev -- 8 3` for eight sample ornaments and three sample gifts on loopback. The default URL is http://127.0.0.1:4318/. Run `npm run dev` for an empty tree. This uses an in-memory store with a temporary local coordinator link printed to the terminal. Stop the server to discard it. Rebuild and reload after editing. No production token is needed locally.
+Run `npm run dev -- 50 4` to fill the local tree with fifty fictional ornaments and four named coordinator gifts. For a smaller preview, run `npm run dev -- 8 3`. The default URL is http://127.0.0.1:4318/. Run `npm run dev` for an empty tree. This uses an in-memory store with a temporary local coordinator link printed to the terminal. Stop the server to discard it. Rebuild and reload after editing. No production token is needed locally.
 
 ## Visitor flow
 
@@ -18,7 +18,7 @@ Only an explicit publish or update action in the editor changes the shared tree.
 
 ## Operation
 
-One continuous tree holds up to 600 contributions. The launch tree starts with fairy lights, ribbon, bows and traditional baubles. Only published contributions appear in search, the counter and the camera tour. Each gets a stable branch position. As people join, the tree scales up from its base. Drag the tree to rotate it and tap a tag or model to open a story. Drag a focused model to turn it. Swipe elsewhere in the scene or use the arrows to move to the next story. Ornament box supports name and title search, recent contributions, surprise picks and coordinator gifts. The eye hides controls for photos. Tap the scene or press Escape to restore them.
+One continuous tree holds up to 600 contributions. The launch tree starts with fairy lights, ribbon, bows and traditional baubles. Only published contributions appear in search, the counter and the camera tour. Each gets a stable branch position. As people join, the tree scales up from its base. Drag to rotate. Hover or touch and hold an ornament to see its maker and title. Tap a model to open its story. Drag a focused model to turn it. Swipe elsewhere in the scene or use the arrows to move to the next story. Ornament box supports name and title search, recent contributions, surprise picks and coordinator gifts. Search opens a separate directory of makers. The button with four corners hides the controls for photos. Tap the scene or press Escape to restore them.
 
 Each published contribution has a public `/#keepsake=<id>` link. Editing keeps the link. Deleting the piece retires it. Save story renders the 3D model into an original knitted 1080 × 1920 PNG on that device. Use the native share sheet where supported or save the file for Instagram. The site does not post to social media.
 

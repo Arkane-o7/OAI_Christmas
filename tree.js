@@ -3,7 +3,7 @@ import {setupBox} from './box.mjs'
 import {postcards} from './postcards.mjs'
 import {presentRequest} from './gift.mjs'
 import {growth,modelSize,branches,route,radius,stretch} from './lib/branches.mjs'
-import {miniatures} from './miniatures.mjs'
+import {miniatures,edgeScale} from './miniatures.mjs'
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
 import {modelFromArt} from './geometry.mjs'
 import {decodeArt,readArt} from './lib/art.mjs'
@@ -595,7 +595,7 @@ function makeItem(slot,design,revision,record={}){
  const {a,r,h,x,z,row}=gift?presentSeat(slot):seats[slot]
  return {slot,design,revision,a,r,h,x,z,row,point:vec(),root:null,tile:null,
   uid:record.id||revision,number:slot+1-(gift?capacity:0),gift,created:record.created||0,
-  size:unit,owner:design.name,title:design.title,story:design.story,arrival:-Infinity}
+  size:unit,heat:0,paintedAt:-Infinity,owner:design.name,title:design.title,story:design.story,arrival:-Infinity}
 }
 function updateGrowth(t){
  const k=reduced?1:clamp((t-growAt)/1200),s=k*k*(3-2*k)
@@ -737,51 +737,75 @@ function scatter(t){
   dot.material.opacity=sin(PI*k)
  }
 }
+function warmPortrait(it){
+ const body=buildBody(it)
+ try{gallery.bake(it,body)}finally{dispose(body)}
+ if(!it.root)it.paintedAt=now
+}
+function emphasis(it){
+ const to=it===highlighted?1:0
+ if(it.heat===to){it.targetHeat=to;return to}
+ if(it.targetHeat!==to){
+  it.heatFrom=it.heat;it.targetHeat=to;it.heatStart=now
+ }
+ const f=reduced?1:ease((now-it.heatStart)/(to?190:265))
+ if(f<1)animating=true
+ it.heat=lerp(it.heatFrom,to,f)
+ return it.heat
+}
 function drawOrnaments(){
- const limit=36,large=items.length>limit
+ const large=shared.length>36&&!editing
  const budget=performance.now()+6
  let baked=0
  const behind=[]
  pendingBake=false
+ const active=selected<0?null:currentItem()
  for(const it of items){
   if(it.gift)continue
-  const yaw=wrap(rot+it.a)
-  const edge=lerp(-.04,.33,clamp(items.length/120))
-  const visible=cos(yaw)>edge||it.id===selected
+  const yaw=wrap(rot+it.a),front=cos(yaw)
+  const edge=edgeScale(front)
   const elapsed=now-it.arrival
   const entering=elapsed<1250&&!reduced
   if(entering)animating=true
-  const close=selected>=0&&(abs(it.id-selected)<=1||abs(it.id-selected)===items.length-1||it.id===index(Math.round(cursor)))
+  const hot=emphasis(it)
+  const lean=swing+.026*sin(it.slot*41)
+  const size=it.size*edge*(1+hot*.13)
+  // Keep the detailed model through the return trip. Switching to a portrait
+  // only after alignment prevents a one-frame vanish when the user hits Back.
+  const close=zoom>.015&&(it===active||it===returning||
+   selected>=0&&(abs(it.id-selected)<=1||abs(it.id-selected)===items.length-1))
   if(large&&!close&&!entering){
-   if(!it.tile&&!visible)behind.push(it)
-   if(!it.tile&&visible){
-    if(baked===0||performance.now()<budget&&baked<3){
-     const body=buildBody(it)
-     gallery.bake(it,body);dispose(body);baked++
+   if(!it.tile){
+    if(front<-.2)behind.push(it)
+    else if(!baked||performance.now()<budget&&baked<3){
+     warmPortrait(it);baked++
     }else pendingBake=true
    }
-   if(!visible||it.tile||!it.root){
-    releaseModel(it)
-    if(visible&&it.tile)gallery.add(it,rot)
+   if(it.tile||!it.root){
+    if(it.root)releaseModel(it)
+    if(it.tile&&edge>0){
+     const grow=reduced?1:ease((now-it.paintedAt)/265)
+     if(grow<1)animating=true
+     gallery.add(it,rot,size*grow,lean)
+    }
     continue
    }
   }
-  if(!visible&&!close&&!it.root)continue
+  if(!edge&&!close&&!it.root)continue
   mount(it)
-  it.root.visible=visible
+  it.root.visible=edge>0
   const phase=entering?clamp(elapsed/1040):1,remain=1-phase
   const offset=remain*remain
   const pop=1+remain*remain*(-1+3.7*phase)
   it.root.position.set(it.x+sin(yaw)*offset*1.45,it.h+offset*2.3,it.z+cos(rot)*offset*.85)
-  it.body.scale.setScalar(it.size*pop)
+  it.body.scale.setScalar(size*pop)
   it.body.rotation.y=-.91*sin(yaw)+(editing?.art&&it.id===draftSlot?Number($('spin').value)*PI/180:!editing&&selected===it.id?turnAngle:0)
   const drift=!reduced&&selected<0?clamp(1-(now-litAt)/2800):0
-  it.body.rotation.z=swing+.026*sin(it.slot*41)+remain*.59*sin(phase*PI*3.2)+drift*.071*sin((now)*.005+it.slot*37)
+  it.body.rotation.z=lean+remain*.59*sin(phase*PI*3.2)+drift*.071*sin(now*.005+it.slot*37)
  }
  for(const it of behind){
-  if(baked&& (performance.now()>budget||baked>=3)){pendingBake=true;break}
-  const body=buildBody(it)
-  gallery.bake(it,body);dispose(body);baked++
+  if(baked&&(performance.now()>budget||baked>=3)){pendingBake=true;break}
+  warmPortrait(it);baked++
  }
  gallery.finish()
  drawPresents()
@@ -794,6 +818,7 @@ for(let [x,z,s,c,b,a] of [[-1.35,1.25,.88,berry,gold,.18],[-.54,1.88,.55,cream,r
 }
 compact(parcels)
 let width,height,homeDist,homeY,portrait,selected=-1,rot=0,zoom=0,focusY=4.35,dist=1.89,reach=1.65,ang=0,pose=null,velocity=0,grab=null,swing=0
+let highlighted=null,returning=null,holdTimer=0
 let rugFocus=0,turnAngle=0,cursor=0,goal=0,speed=0,editing=null,now=0,lastFrame=0,frame=null
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let reduced=motion.matches
@@ -873,6 +898,7 @@ function navigate(id){
  if(items[id]===newest)$('arrival').hidden=true
  grab=null;velocity=0;hover(-1);speed=0
  const from=selected
+ returning=id<0?items[from]:null
  selected=id;document.body.classList.toggle('focused',id>=0)
  const it=items[id]
  goal=cursor=id
@@ -900,8 +926,25 @@ function step(d){
 function home(){if(document.body.classList.contains('quiet'))quiet(false);else if(editing)endEdit();else if(selected>=0)navigate(-1)}
 // At rest the canvas retains its last image. Only inputs, arrivals and
 // unfinished transitions or thumbnail work request another WebGL frame.
+// Phones can drop the GPU context while ChatGPT is in the foreground.
+// The atlas lives on the GPU and has to be filled again after that happens.
+let contextLost=false
+canvas.addEventListener('webglcontextlost',event=>{
+ event.preventDefault()
+ contextLost=true;cancelAnimationFrame(frame);frame=null
+ clearTimeout(holdTimer);grab=null;hover(-1)
+ notify('Restoring the tree…')
+})
+canvas.addEventListener('webglcontextrestored',()=>{
+ contextLost=false
+ for(const it of [...items,...(paused||[])]){
+  it.tile=null;it.paintedAt=-Infinity
+ }
+ env.needsUpdate=true
+ resize()
+})
 function invalidate(){
- if(frame===null&&!document.hidden)frame=requestAnimationFrame(advance)
+ if(frame===null&&!document.hidden&&!contextLost)frame=requestAnimationFrame(advance)
 }
 function advance(t){
  frame=null
@@ -925,7 +968,7 @@ function advance(t){
  focusY=lerp(p.startY,it?it.h:p.startY,k)+arc*.095
  dist=lerp(p.startD,it?nearDistance(it):p.startD,k)+p.lift*arc
  reach=lerp(p.startR,it?it.r:p.startR,k);ang=p.startAng*(1-k)+arc*Math.sign(p.turn)*.13
- if(u===1){pose=null;rot=wrap(rot)}
+ if(u===1){pose=null;rot=wrap(rot);returning=null}
  }else if(!grab&&selected>=0&&cursor!==goal){
  // Exact solution for a critically damped spring, in pages per second.
  const x=cursor-goal,k=24,decay=Math.exp(-k*dt),b=speed+k*x
@@ -964,7 +1007,7 @@ function draw(){
 
  $('dof').style.opacity=String(f*.98)
  renderer.render(scene,camera)
- drawTags()
+ positionName()
 }
 
 const ray=new T.Raycaster(),pointer=new T.Vector2()
@@ -977,19 +1020,45 @@ function pick(x,y){
  for(let it of items){
  if(it.gift)continue
  it.point.set(it.x,it.h,it.z).applyMatrix4(tree.matrixWorld)
- if(it.point.z<it.r*scale*lerp(0,.33,clamp(items.length/120)))continue
- let d=ray.ray.distanceToPoint(it.point),limit=max(it.size*.602*scale,homeDist*extent*16/height)
- if(d<limit&&d<best){winner=it.id;best=d}
+ if(it.point.z<-.04*it.r*scale||(!reduced&&now-it.paintedAt<65)||(!it.tile&&!it.root))continue
+ const side=edgeScale(it.point.z/(it.r*scale))
+ const reach=max(it.size*.61*scale*side,homeDist*extent*(portrait?16:12)/height)
+ let d=ray.ray.distanceToPoint(it.point)
+ // Keep the cursor on the current ornament across tiny hand movements.
+ if(it===highlighted)d*=.78
+ if(d<reach&&d<best){winner=it.id;best=d}
  }
  return winner
 }
 function hover(id){
- $('label').hidden=id<0
- canvas.style.cursor=id>=0?'pointer':grab?'grabbing':'grab'
- if(id<0)return
- let it=items[id],point=it.point.clone().project(camera)
- $('label').textContent=it.owner+' · '+it.title;$('label').style.left=clamp((point.x+1)*width/2,89,width-89)+'px'
- $('label').style.top=((1-point.y)*height*.5-height/23-9)+'px'
+ const it=items[id]||null
+ canvas.style.cursor=it?'pointer':grab?'grabbing':'grab'
+ if(highlighted===it)return
+ highlighted=it
+ if(it&&!it.gift){
+  $('makerName').textContent=it.owner
+  $('miniTitle').textContent=it.title
+ }
+ $('label').classList.toggle('show',!!it&&!it.gift)
+ invalidate()
+}
+function positionName(){
+ const it=highlighted
+ if(!it||it.gift)return
+ const p=it.point.set(it.x,it.h,it.z).applyMatrix4(tree.matrixWorld).project(camera)
+ const x=(p.x+1)*width/2,y=(1-p.y)*height/2
+ const label=$('label')
+ const clearance=clamp(height*scale*it.size/(extent*homeDist)*.83,29,67)
+ const left=x<width/2
+ const outline=height*scale*(max(.48,radius(it.h/stretch))+.51)/(extent*homeDist)
+ const offset=max(abs(x-width/2)+clearance+16,outline+52)
+ const fits=offset+188<width/2
+ const mid=fits?width/2+(left?-offset:offset):clamp(x,94,width-94)
+ label.style.left=Math.round(mid)+'px'
+ label.style.top=Math.round(fits?y:y<145?y+clearance+37:y-clearance-37)+'px'
+ label.style.setProperty('--thread',Math.round(abs(x-mid)-clearance+6)+'px')
+ label.classList.toggle('left',fits&&left)
+ label.classList.toggle('above',!fits)
 }
 let lastInteraction=-Infinity
 window.addEventListener('pointerdown',()=>{turning=null;lastInteraction=performance.now()},{passive:true})
@@ -999,15 +1068,25 @@ canvas.onpointerdown=e=>{
  $('directions').hidden=true
  const turningModel=selected>=0&&Math.abs(e.clientX-width*(portrait?.5:.326))<min(width*.29,height*.24)&&Math.abs(e.clientY-height*(portrait?.29:.5))<height*.2
  canvas.setPointerCapture(e.pointerId);velocity=0
+ if(e.pointerType==='touch'&&selected<0){
+  clearTimeout(holdTimer)
+  const id=pick(e.clientX,e.clientY)
+  if(id>=0)holdTimer=setTimeout(()=>{
+   if(grab?.id===e.pointerId&&!grab.drag){grab.peek=true;hover(id)}
+  },320)
+ }
  grab={turningModel,angle:turnAngle,id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,stamp:e.timeStamp,start:e.timeStamp,drag:false,v:0,origin:cursor,turn:rot,span:pageWidth()}
 }
 canvas.onpointermove=e=>{
- if(!grab){if(e.pointerType==='mouse')hover(pick(e.clientX,e.clientY));return}
+ if(!grab){
+  if(e.pointerType==='mouse'&&abs(velocity)<.02&&!turning&&!pose&&!document.body.classList.contains('quiet'))hover(pick(e.clientX,e.clientY))
+  return
+ }
  const g=grab
  if(g.id!==e.pointerId)return
  const x=e.clientX-g.x,y=e.clientY-g.y
- if(!g.drag&&Math.hypot(x,y)<3)return
- if(!g.drag){g.drag=true;g.vertical=abs(y)>abs(x)*1.3;hover(-1)}
+ if(!g.drag&&Math.hypot(x,y)<(e.pointerType==='touch'?8:3))return
+ if(!g.drag){clearTimeout(holdTimer);g.drag=true;g.vertical=abs(y)>abs(x)*1.3;hover(-1)}
  if(g.turningModel){turnAngle=g.angle+x*7/min(width,height);invalidate();return}
  if(g.vertical||selected>=0&&items.length<2)return
  const elapsed=max(6,e.timeStamp-g.stamp)
@@ -1015,7 +1094,7 @@ canvas.onpointermove=e=>{
  g.last=e.clientX;g.stamp=e.timeStamp
  pose=null
  if(selected<0){
- rot=g.turn+x*3.35/min(width,height);zoom=0
+ rot=g.turn+x*3.35/min(width,height);zoom=0;rugFocus=0;returning=null;ang=0
  }else{
  cursor=g.origin-x/g.span;speed=0;frameAt(cursor)
  }
@@ -1024,7 +1103,9 @@ canvas.onpointermove=e=>{
 function release(e,cancel=false){
  const g=grab
  if(!g||e.pointerId!==g.id)return
+ clearTimeout(holdTimer)
  grab=null
+ if(g.peek){hover(-1);return}
  const x=e.clientX-g.x,y=e.clientY-g.y,v=e.timeStamp-g.stamp>90?0:g.v
  if(!g.drag){
  if(!cancel&&selected<0){const id=pick(e.clientX,e.clientY);if(id>=0)navigate(id)}
@@ -1058,7 +1139,7 @@ canvas.addEventListener('wheel',e=>{
  wheelDir=Math.sign(d);wheelPeak=max(abs(d),wheelPeak*.85);wheelLast=t
  if(travel<18&&(travel+=abs(d))>=18)step(wheelDir)
 },{passive:false})
-window.addEventListener('resize',resize)
+window.addEventListener('resize',()=>{hover(-1);resize()})
 document.onkeydown=e=>{
  if(document.querySelector('dialog[open]'))return
  if(e.key==='Escape'){home();return}
@@ -1082,15 +1163,17 @@ $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1)
 $('home').onclick=home
 $('rotate').onclick=()=>{turnAngle+=PI/3;invalidate()}
 const tray=setupBox({
- getItems:()=>items.map(it=>({...it,id:it.uid})),
+ getItems:()=>items.map(({slot,uid,revision,design,gift,owner,title,created})=>
+  ({slot,id:uid,revision,design,gift,owner,title,created})),
  getPresets:()=>kinds.map((title,shape)=>({title,design:{shape,tint:editing?.tint||palette[0]}})),
  choose:shape=>{$('shape').value=String(shape);$('shape').onchange()},
  paint:paintMiniature,visit:slot=>visit(slot)
 })
-$('browse').onclick=()=>tray.open()
-$('find').onclick=()=>tray.open('search')
+$('browse').onclick=()=>{hover(-1);tray.open()}
+$('find').onclick=()=>{hover(-1);tray.open('search')}
 $('pickShape').onclick=()=>tray.pick(editing.shape)
 function quiet(hide){
+ hover(-1)
  document.body.classList.toggle('quiet',hide)
  $('directions').hidden=true
  if(hide)$('reveal').focus({preventScroll:true})
@@ -1100,18 +1183,49 @@ $('quiet').onclick=()=>quiet(true)
 $('reveal').onclick=()=>quiet(false)
 // Per-present folded paper labels live in screen space so they stay legible
 // on narrow displays. The button also covers the bow and box.
+// A woven willow skirt anchors the trunk. The rim and weft share materials.
+const skirt=group(tree)
+cyl(skirt,0x683622,0,.27,0,.52,.78,.68,36)
+for(let i=0;i<8;i++){
+ const r=.667-i*.02
+ ring(skirt,i%2?0x945134:0xaa6239,0,-.074+i*.097,0,r,.052).rotation.x=PI/2
+}
+for(let i=0;i<22;i++){
+ const a=i*tau/22
+ rod(skirt,0xcf9359,[sin(a)*.7,-.1,cos(a)*.7],[sin(a)*.56,.62,cos(a)*.56],.022)
+}
+ring(skirt,0x693321,0,.635,0,.557,.078).rotation.x=PI/2
+ring(skirt,0xc8864b,0,.679,0,.56,.051).rotation.x=PI/2
+compact(skirt)
+shade(rug,0,-.123,0,2.77,2.23,.91)
+
+// A shallow arc, with the outer parcels a step back from the rug's edge.
+// Coordinates are measured in parcel widths, with separate print and bow heights.
+const layouts=[
+ [],
+ [[0,.1,1,1,-.2]],
+ [[-.76,.16,.99,1.06,.25],[.76,0,1.08,.89,-.18]],
+ [[-1.22,.12,1.04,.94,.21],[0,.82,.88,.76,-.17],[1.18,.04,1,1.13,-.26]],
+ [[-1.72,.04,.96,.96,.3],[-.68,.69,.98,.86,-.13],[.61,.65,1.06,.77,.15],[1.62,.04,.9,1.14,-.35]],
+ [[-2.13,.02,.94,.9,.3],[-1.11,.5,1,1.03,-.14],[0,.88,.84,.75,.13],[1.02,.56,1.1,.78,.18],[2.09,.04,.89,1.12,-.27]]
+]
 const giftLabels=Array.from({length:5},()=>{
  const tag=document.createElement('button')
  tag.className='sender';tag.hidden=true
- tag.innerHTML='<span></span>'
+ tag.innerHTML='<bdi></bdi>'
+ tag.onpointerenter=e=>{if(e.pointerType==='mouse')hover(items.findIndex(it=>it.slot===tag.giftSlot))}
+ tag.onpointerleave=()=>hover(-1)
+ tag.onfocus=()=>hover(items.findIndex(it=>it.slot===tag.giftSlot))
+ tag.onblur=()=>hover(-1)
  tag.onclick=()=>visit(tag.giftSlot)
  $('senders').append(tag)
  return tag
 })
-const giftLimit=()=>portrait||width<920?3:5
+const giftLimit=()=>portrait||width<920?4:5
 function turnPage(delta){
  const pages=Math.ceil(gifts.length/giftLimit())
  if(!pages)return
+ hover(-1)
  giftPage=(giftPage+delta+pages)%pages
  giftPageAt=performance.now()
  invalidate()
@@ -1159,9 +1273,11 @@ function drawPresents(){
  const start=giftPage*limit,count=min(limit,gifts.length-start)
  // Pixel spacing has a floor for a name and a ceiling for the size of the rug.
  const pixels=height*scale/(extent*(homeDist-3.12*scale))
- const gap=min((width-(pages>1?91:24))/max(count,1),clamp(2.06*pixels,89,154))
- const unitSize=min(1.12,gap*.69/pixels)
- const pageSize=gap*count
+ const gutter=pages>1?91:18
+ const span=layouts[count],columns=count?span.at(-1)[0]-span[0][0]+1.21:0
+ const pitch=min((width-gutter)/max(1,columns),pixels*(portrait?1.33:1.51))
+ const unitSize=pitch/pixels
+ const pageSize=pitch*columns
  for(const [j,btn] of [$('earlier'),$('later')].entries()){
   btn.hidden=!front||pages<=1
   if(!btn.hidden)btn.style.left=(width*.5+(j?1:-1)*(pageSize*.5+20))+'px'
@@ -1181,18 +1297,20 @@ function drawPresents(){
   mount(it)
   const lift=on||leaving?ease(zoom/.84):0
   const show=on||leaving?1:1-ease((zoom-.1)/.6)
-  const col=i-(count-1)/2
+  const [col,depth,wide,tall,angle]=span[i]
+  const heat=emphasis(it)
+  const focusLift=(1-lift)*heat*.078
   if(it.waitForLight&&started){it.waitForLight=false;it.arrival=now+145+120*i}
   const age=max(it.arrival,giftPageAt+90*i)
   const t=reduced||on||leaving?1:clamp((now-age)/880)
   if(t<1)animating=true
   const land=ease(t/.66),bob=sin(PI*clamp((t-.66)/.34))
   const arrive=land+.071*bob
-  const x=col*gap/pixels*(.65+.35*land)*(1-lift)
-  const floor=-(portrait?(height>=705?.53:.34):height<600?.22:.32)
-  const y=it.h*lift+.013+(1-lift)*(floor+.135*bob+.72*(1-land))
-  const z=it.z-(1-lift)*(min(.52,.13*col*col)+.48*(1-land))
-  const size=lerp(unitSize*(1-.065*abs(col)),.82,lift)*show*arrive
+  const x=col*unitSize*(.72+.28*land)*(1-lift)
+  const floor=-(portrait?(height>=705?.42:.22):height<650?.19:.23)
+  const y=it.h*lift+.013+(1-lift)*(floor+.11*bob+.55*(1-land))+focusLift
+  const z=it.z+(1-lift)*(depth-.56-.42*(1-land))
+  const size=lerp(unitSize,.82,lift)*show*arrive
   it.root.visible=size>.001
   it.root.position.set(x,y,z)
   it.root.rotation.y=0
@@ -1203,15 +1321,16 @@ function drawPresents(){
   const squash=1-.095*sin(PI*clamp((t-.58)/.2))-.082*bounce
   const tilt=sin((it.slot-capacity)*2.4+.7)
   p.visible=open<.88
-  p.position.set(0,(.4*size*squash)*(1-lift)-.9*drop,0)
-  p.rotation.set(.04*bounce,(.17*tilt-.085*col)*(1-lift)+.13*(1-drop)*lift+.8*(1-land),.04*bounce-.24*(1-land)*tilt)
-  p.scale.set(size*(1-.65*drop),size*squash*(1-.6*drop),size*(1-.65*drop))
-  it.lid.position.set(-.67*lid,1.06*lid,.055*lid)
+  const w=size*lerp(wide*.89,1,lift),h=size*lerp(tall*.825,1,lift)*squash
+  p.position.set(0,.4*h*(1-lift)-.9*drop,0)
+  p.rotation.set(.04*bounce,angle*(1-lift)*(1-heat*.52)+.13*(1-drop)*lift+.67*(1-land),.04*bounce-.24*(1-land)*tilt)
+  p.scale.set(w*(1-.65*drop),h*(1-.6*drop),size*(.83+.17*lift)*(1-.65*drop))
+  it.lid.position.set(-.67*lid,1.06*lid+.027*heat*(1-lift),.055*lid)
   it.lid.rotation.set(.25*lid,0,.96*lid)
   it.lid.scale.setScalar(1-ease((open-.35)/.26))
   it.shade.position.y=floor-y+.008
-  it.shade.scale.setScalar(size)
-  it.shade.material.opacity=.94*land*(1-lift)
+  it.shade.scale.set(w*1.24,size*1.86,1)
+  it.shade.material.opacity=(.94-.18*heat)*land*(1-lift)
   if(on||leaving){
    if(!it.body){it.body=buildBody(it);it.root.add(it.body)}
    const rise=clamp((open-.16)/.61),reveal=1-(1-rise)**3
@@ -1227,64 +1346,22 @@ function drawPresents(){
   if(tag.hidden)continue
   const v=it.point.set(x*scale,floor*scale,z*scale).project(camera)
   const px=(v.x+1)*width*.5,py=(1-v.y)*height*.5
-  const tagWidth=min(gap-4,140)
+  const tagWidth=min(max(pitch*.94,45),138)
   if(tag.giftSlot!==it.slot||tag.owner!==it.owner){
    tag.giftSlot=it.slot;tag.owner=it.owner
    tag.setAttribute('aria-label','Open present from '+it.owner)
-   tag.title='Open the present from '+it.owner
    tag.children[0].textContent=it.owner
   }
   tag.style.width=Math.round(tagWidth)+'px'
-  tag.style.height=Math.round(size*pixels+31)+'px'
+  tag.style.height=Math.round(max(h*pixels+28,56))+'px'
   tag.style.left=Math.round(px)+'px'
-  tag.style.top=Math.round(py-4+6*(1-ease((t-.52)/.48)))+'px'
+  tag.style.top=Math.round(py+4+4*(1-ease((t-.52)/.48)))+'px'
   tag.style.opacity=String(ease((t-.4)/.48))
-  tag.style.setProperty('--slant',(tilt*3).toFixed(1)+'deg')
-  const fit=(tagWidth-25)*1.86/it.owner.length
-  tag.classList.toggle('long',fit<13)
-  tag.style.setProperty('--letter',clamp(fit,13,portrait?18:20)+'px')
-  if(i===Math.floor(count/2))for(const id of ['earlier','later'])$(id).style.top=Math.round(py-size*pixels*.34)+'px'
+  const fitted=clamp((tagWidth-4)*1.76/max(1,it.owner.length),11,portrait?13:15)
+  tag.style.setProperty('--letter',fitted+'px')
+  tag.classList.toggle('long',it.owner.length*fitted*.59>tagWidth-4)
+  if(i===Math.floor(count/2))for(const id of ['earlier','later'])$(id).style.top=Math.round(py-size*pixels*.48)+'px'
  }
-}
-const tags=Array.from({length:2},()=>{
- const tag=document.createElement('button')
- tag.className='tag';tag.hidden=true
- tag.onclick=()=>visit(tag.targetSlot)
- $('tags').append(tag)
- return tag
-})
-function drawTags(){
- if(selected!==-1||zoom>.03||editing||grab||Math.abs(velocity)>.08||turning){
-  for(const t of tags)t.hidden=true
-  return
- }
- const list=[]
- for(const it of items){
-  const front=cos(it.a+rot)
-  if(it.gift||front<.67||gifts.length&&it.h<1.6)continue
-  const v=it.point.set(it.x,it.h,it.z).applyMatrix4(tree.matrixWorld).project(camera)
-  const x=(v.x+1)*width/2,y=(1-v.y)*height/2
-  if(y<88||y>height-54)continue
-  list.push({it,x,y,score:front-(Math.abs(y-height*.5)/height)*.32})
- }
- list.sort((a,b)=>b.score-a.score)
- const shows=[list[0]]
- if(!portrait&&list.length>1)shows.push(list.find(a=>abs(a.y-list[0].y)>95))
- tags.forEach((tag,i)=>{
-  const p=shows[i]
-  tag.hidden=!p
-  if(!p)return
-  const {x,y,it}=p
-  const left=x>width*.53
-  const offset=min(48,width*.072)
-  const tx=clamp(x+(left?-offset:offset),left?128:12,left?width-12:width-128)
-  tag.style.left=Math.round(tx)+'px'
-  tag.style.top=Math.round(y-16)+'px'
-  tag.className='tag'+(left?' left':'')
-  tag.textContent=it.owner
-  tag.targetSlot=it.slot
-  tag.setAttribute('aria-label','See ornament by '+it.owner)
- })
 }
 let busy=false,loading=null,seq=0,shared=[],gifts=[],myGift=null,mySlot=null,draftSlot=0,received=false
 let previous=null,offline=false,gettingOwner=false,coordinator=false,giftMode=false,exchanging=false
@@ -1483,7 +1560,7 @@ $('acceptRemove').onclick=()=>{$('confirmRemove').close();save('DELETE')}
 window.addEventListener('storage',e=>{if(e.key==='tree.changed')sync()})
 function visibility(){
  document.body.classList.toggle('still',document.hidden||!!navigator.connection?.saveData)
- if(document.hidden){cancelAnimationFrame(frame);frame=null}
+ if(document.hidden){clearTimeout(holdTimer);hover(-1);grab=null;cancelAnimationFrame(frame);frame=null}
  else{invalidate();sync()}
 }
 document.addEventListener('visibilitychange',visibility)

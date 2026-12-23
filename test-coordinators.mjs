@@ -107,3 +107,75 @@ assert.equal(arrivals.at(-1)[0],409)
 assert.ok(arrivals.slice(0,-1).every(([status,data],i)=>status===200&&data.myGift===capacity+i&&data.mine===i))
 assert.equal((await full.read()).rows.length,capacity+giftCapacity)
 console.log('Legacy links, all 600 branch positions and 48 independent presents passed')
+
+// Exercise the HTTP handler with a separate browser cookie jar per person.
+async function stressTree(){
+ const serve=createHandler({store:memory(),coordinatorKey:invite,signingSecret})
+ const request=(person,body,method,query='')=>call(person.jar,body,method,'/api/tree'+query,serve)
+ const read=async(person={jar:{}},query='')=>{
+  const response=await request(person,undefined,'GET',query)
+  assert.equal(response.status,200)
+  return response.body
+ }
+ const people=Array.from({length:54},(_,i)=>{
+  const present=i>=50
+  const contribution={kind:present?'gift':'ornament',previous:null,public:true,
+   design:{...(present?gift.design:design),name:'Author '+i,story:'Note '+i}}
+  return {jar:{},present,contribution}
+ })
+ await Promise.all(people.map(async person=>{
+  if(person.present)assert.equal((await request(person,{invite})).status,200)
+  assert.equal((await read(person)).coordinator,person.present)
+ }))
+ await Promise.all(people.map(async person=>{
+  const {status,body}=await request(person,person.contribution)
+  assert.equal(status,200)
+  const slot=person.present?body.myGift:body.mine
+  person.original=(person.present?body.gifts:body.records).find(row=>row.slot===slot)
+  assert.deepEqual(person.original?.design,person.contribution.design)
+ }))
+ const before=await read()
+ assert.equal(before.records.length,50)
+ assert.equal(before.gifts.length,4)
+ assert.equal(new Set(people.map(p=>p.original.slot)).size,54)
+ assert.equal(new Set(people.map(p=>p.original.id)).size,54)
+
+ // Respect the real 1.5 s edit cooldown, including the batch's logical timestamps.
+ await new Promise(resolve=>setTimeout(resolve,Math.max(0,before.version+1510-Date.now())))
+ const edits=people.filter((person,i)=>person.present||i%2===0)
+ const removed=people[49]
+ const edit=person=>({...person.contribution,previous:person.original.revision,
+  design:{...person.original.design,story:'Updated by '+person.original.design.name}})
+ const results=await Promise.all([
+  ...edits.map(person=>request(person,edit(person))),
+  request(removed,edit(removed),'DELETE'),
+  request(people[1],edit(people[50])), // No coordinator pass.
+  request(people[1],edit(people[3]),'DELETE'), // Another author's revision.
+  request(people[0],edit(people[0])) // Stale second tab for the same author.
+ ])
+ assert.deepEqual(results.map(r=>r.status),[...edits.map(()=>200),200,403,409,409])
+ const changes=await read(undefined,'?after='+before.version)
+ const after=await read()
+ assert.notEqual(after.pulse,before.pulse)
+ assert.equal(changes.records.length,25)
+ assert.deepEqual(expand(before.records,changes),after.records)
+ assert.deepEqual(changes.gifts,after.gifts)
+ assert.equal(after.records.length,49)
+ assert.equal(after.gifts.length,4)
+ const rows=[...after.records,...after.gifts]
+ await Promise.all(people.map(async person=>{
+  const {original,present}=person
+  const view=await read(person)
+  assert.equal(view.mine,present||person===removed?null:original.slot)
+  assert.equal(view.myGift,present?original.slot:null)
+  const current=rows.find(row=>row.id===original.id)
+  if(person===removed)return assert.equal(current,undefined)
+  if(!edits.includes(person))return assert.deepEqual(current,original)
+  assert.equal(current.slot,original.slot)
+  assert.equal(current.created,original.created)
+  assert.notEqual(current.revision,original.revision)
+  assert.deepEqual(current.design,edit(person).design)
+ }))
+}
+await stressTree()
+console.log('50 ornament authors and 4 coordinators passed simultaneous publishing, edits, removal, permissions and delta sync')

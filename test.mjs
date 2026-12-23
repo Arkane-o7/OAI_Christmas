@@ -120,3 +120,24 @@ assert.ok(presentPrompt.includes('Preview my present'))
 assert.ok(!presentPrompt.includes('#coordinator='))
 assert.ok(!requestFor('https://example.org',k).includes('/present/'))
 console.log('Separate public and coordinator ChatGPT return URLs passed')
+
+import {edgeScale} from './miniatures.mjs'
+import {demoRows} from './demo-data.mjs'
+
+// Sweep a full revolution at one-degree intervals. The old visibility cutoff
+// could drop an entire ornament at the edge between two adjacent samples.
+const sampleTree=demoRows(50,4)
+assert.equal(sampleTree.filter(r=>r.kind==='ornament').length,50)
+assert.equal(sampleTree.filter(r=>r.kind==='gift').length,4)
+assert.equal(new Set(sampleTree.map(r=>r.id)).size,54)
+assert.equal(new Set(sampleTree.map(r=>r.design.name)).size,54)
+for(const row of sampleTree)assert.ok(clean(row.design))
+for(const {a} of seats.slice(0,50)){
+ const sizes=Array.from({length:361},(_,i)=>edgeScale(Math.cos(a+i*Math.PI/180)))
+ assert.equal(Math.max(...sizes),1)
+ assert.equal(Math.min(...sizes),0)
+ assert.ok(Math.abs(sizes[0]-sizes[360])<1e-10)
+ for(let i=1;i<sizes.length;i++)assert.ok(Math.abs(sizes[i]-sizes[i-1])<.028)
+}
+assert.ok(edgeScale(0)>.5)
+console.log('50 valid ornaments and four named gifts, full rotation and smooth edge transitions passed')

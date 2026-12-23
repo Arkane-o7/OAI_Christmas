@@ -7,14 +7,14 @@ export function setupBox({getItems,getPresets,visit,choose,paint}){
  <div class="ob-lid">
   <div class="ob-line">
    <h2 id="boxTitle" tabindex="-1" autofocus></h2>
-   <button type="button" class="ob-close" aria-label="Close box"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#x"/></svg></button>
+   <button type="button" class="ob-close" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-x"/></svg></button>
   </div>
   <div class="ob-actions">
-   <label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
-    <input type="search" autocomplete="off" maxlength="80" enterkeyhint="search">
+   <label><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-search"/></svg>
+    <input type="search" autocomplete="off" maxlength="80" enterkeyhint="search" aria-controls="ob-results" spellcheck="false">
    </label>
-   <button type="button" class="ob-lucky">
-    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/></svg>Surprise me
+   <button type="button" class="ob-lucky" aria-label="Surprise me">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/></svg><span>Surprise me</span>
    </button>
   </div>
   <div class="ob-index">
@@ -23,10 +23,10 @@ export function setupBox({getItems,getPresets,visit,choose,paint}){
     <button type="button" data-filter="recent">Recent</button>
     <button type="button" data-filter="gifts">Presents</button>
    </div>
-   <span role="status" aria-atomic="true"></span>
+   <span role="status" aria-atomic="true"><span></span><span class="ob-unit"></span></span>
   </div>
  </div>
- <div class="ob-drawer">
+ <div class="ob-drawer" id="ob-results">
   <div class="ob-tray"></div>
   <div class="ob-empty"><p></p><button type="button">Show all</button></div>
  </div>`
@@ -36,11 +36,12 @@ export function setupBox({getItems,getPresets,visit,choose,paint}){
  const filters=find('[role=group]'),tray=find('.ob-tray'),empty=find('.ob-empty')
  const fold=value=>String(value).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
  const alphabet=new Intl.Collator(undefined,{sensitivity:'base',numeric:true})
- let preset=false,filter='all',current=-1,results=[],frame=0
+ let preset=false,directory=false,filter='all',current=-1,results=[],frame=0
  const pending=new Set(),cards=new Map()
 
- // Keep full trays cheap even with hundreds of intricate custom sculptures.
- // Only the visible wells (plus a small scroll buffer) have canvas bitmaps.
+ // Reuse portraits across filtering, scrolling and reopening the box. A revision
+ // change gets a fresh thumbnail. Keep at most 8.5 MiB of RGBA pixels cached.
+ const portraits=new Map()
  function paintNext(){
   frame=0
   if(!box.open)return
@@ -48,10 +49,18 @@ export function setupBox({getItems,getPresets,visit,choose,paint}){
   for(const card of pending){
    pending.delete(card)
    if(!card.isConnected||card.thumb.childElementCount)continue
-   const canvas=document.createElement('canvas')
-   canvas.width=canvas.height=192
+   const entry=card.entry
+   const key=preset?'shape:'+entry.shape+':'+entry.design.tint:entry.id+':'+entry.revision
    try{
-    paint(canvas,card.entry.design)
+    let canvas=portraits.get(key)
+    if(canvas)portraits.delete(key)
+    else{
+     canvas=document.createElement('canvas')
+     canvas.width=canvas.height=192
+     paint(canvas,entry.design)
+    }
+    portraits.set(key,canvas)
+    if(portraits.size>60)portraits.delete(portraits.keys().next().value)
     card.thumb.append(canvas)
    }catch{
     const fallback=document.createElement('span')
@@ -101,7 +110,7 @@ export function setupBox({getItems,getPresets,visit,choose,paint}){
   label.firstElementChild.textContent=preset?entry.title:entry.owner
   if(preset){
    card.setAttribute('aria-pressed',String(entry.shape===current))
-   card.title=entry.title
+   card.setAttribute('aria-label',entry.title)
   }else{
    const caption=document.createElement('bdi')
    caption.textContent=entry.title
@@ -109,17 +118,23 @@ export function setupBox({getItems,getPresets,visit,choose,paint}){
    if(entry.gift){
     const tag=document.createElement('span')
     tag.className='ob-ribbon'
-    tag.textContent='Coordinator'
-    card.prepend(tag)
+    tag.setAttribute('aria-hidden','true')
+    tag.innerHTML='<svg viewBox="0 0 24 24"><use href="#i-gift"/></svg>'
+    card.append(tag)
    }
-   card.title=(entry.gift?'Coordinator gift from ':'')+entry.owner+' · '+entry.title
+   card.setAttribute('aria-label',(entry.gift?'Coordinator gift from ':'')+entry.owner+' · '+entry.title)
   }
-  card.setAttribute('aria-label',card.title)
   card.onclick=()=>select(card.entry)
   return card
  }
  function render(keepPosition=false){
-  const query=fold(search.value.trim()).split(/\s+/)
+  const input=fold(search.value.trim())
+  const query=input.split(/\s+/)
+  const rank=entry=>{
+   if(!input)return 0
+   const name=fold(entry.owner)
+   return name===input?0:name.startsWith(input)?1:name.includes(input)?2:3
+  }
   let rows=preset?getPresets().map((entry,shape)=>({...entry,shape})):getItems()
   rows=rows.filter(entry=>{
    if(filter==='gifts'&&!entry.gift)return false
@@ -130,12 +145,16 @@ export function setupBox({getItems,getPresets,visit,choose,paint}){
    if(filter==='recent'){
     rows.sort((a,b)=>b.created-a.created||b.slot-a.slot)
     rows=rows.slice(0,12)
-   }else rows.sort((a,b)=>alphabet.compare(a.owner,b.owner)||a.slot-b.slot)
+   }else rows.sort((a,b)=>rank(a)-rank(b)||alphabet.compare(a.owner,b.owner)||a.slot-b.slot)
   }
   results=rows
   const total=rows.length
-  const updated=total+' '+(preset?'design':filter==='gifts'?'present':'piece')+(total===1?'':'s')
-  if(count.textContent!==updated)count.textContent=updated
+  const unit=filter==='gifts'?'present':directory?'result':'piece'
+  const suffix=' '+unit+(total===1?'':'s')
+  if(count.textContent!==total+suffix){
+   count.firstElementChild.textContent=total
+   count.lastElementChild.textContent=suffix
+  }
   for(const btn of filters.children)btn.setAttribute('aria-pressed',String(filter===btn.dataset.filter))
   lucky.disabled=!total
   empty.hidden=!!total
@@ -143,8 +162,9 @@ export function setupBox({getItems,getPresets,visit,choose,paint}){
   if(!total){
    const searching=search.value.trim().length>0
    empty.firstElementChild.textContent=searching?'No matches. Try another '+(preset?'design.':'name or title.'):
-    filter==='gifts'?'No coordinator presents under the tree yet.':'The box is waiting for its first ornament.'
+    filter==='gifts'?'No presents under the tree yet.':'The box is waiting for its first ornament.'
    empty.lastElementChild.hidden=!searching&&filter==='all'
+   empty.lastElementChild.textContent=searching?'Reset search':'Show all'
   }
   // Reconcile by slot to retain keyboard focus and painted thumbnails on live updates.
   const keys=rows.map(entry=>preset?entry.shape:entry.slot)
@@ -179,20 +199,33 @@ export function setupBox({getItems,getPresets,visit,choose,paint}){
   }
   if(!keepPosition)tray.scrollTop=0
  }
+ // The on-screen keyboard can cover much of the layout viewport on phones.
+ function fitKeyboard(){
+  const viewport=window.visualViewport
+  if(!box.open||!viewport||viewport.scale!==1)return
+  box.style.setProperty('--ob-height',viewport.height+'px')
+  box.style.setProperty('--ob-top',viewport.offsetTop+'px')
+ }
+ window.visualViewport?.addEventListener('resize',fitKeyboard)
+ window.visualViewport?.addEventListener('scroll',fitKeyboard)
  function show(mode,shape=-1){
   reset()
   preset=mode==='preset'
+  directory=mode==='search'
   current=shape
   filter=mode==='gifts'?'gifts':'all'
-  title.textContent=preset?'Pick a miniature':'The Ornament Box'
+  title.textContent=preset?'Pick a miniature':directory?'Find someone':'The Ornament Box'
   search.value=''
-  search.placeholder=preset?'Find a miniature':'Search names or titles'
+  search.placeholder=preset?'Find a miniature':'Name or title'
   search.setAttribute('aria-label',search.placeholder)
   filters.hidden=preset
+  lucky.hidden=directory
+  box.classList.toggle('ob-directory',directory)
   box.classList.toggle('ob-picker',preset)
   render()
   if(!box.open)box.showModal()
-  if(mode==='search')search.focus()
+  fitKeyboard()
+  if(directory)search.focus({preventScroll:true})
   else if(preset&&cards.has(current)){
    const selected=cards.get(current)
    selected.focus({preventScroll:true})
@@ -225,7 +258,7 @@ export function setupBox({getItems,getPresets,visit,choose,paint}){
   search.value=''
   filter='all'
   render()
-  title.focus()
+  search.focus({preventScroll:true})
  }
  tray.onkeydown=event=>{
   const key=event.key
