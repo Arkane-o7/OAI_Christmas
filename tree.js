@@ -1,3 +1,4 @@
+import {previewGrowth} from './growth-preview.mjs'
 import {growth,modelSize,branches,route,radius,stretch} from './lib/branches.mjs'
 import {miniatures} from './miniatures.mjs'
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
@@ -73,7 +74,7 @@ function compact(p){
 }
 foliage.scale.y=stretch;lights.scale.y=stretch
 // Curved sprays of tapered, overlapping evergreen leaves.
-const verts=[],normals=[],colors=[],indices=[]
+const verts=[],normals=[],colors=[],indices=[],boughs=[]
 function leaf(path,width,thickness,col,az,steps=8,sides=8){
  const offset=verts.length/3,axis=vec(cos(az),0,-sin(az))
  for(let j=0;j<=steps;j++){
@@ -101,6 +102,7 @@ for(let j=0;j<12;j++){
  let col=color([0x0f574d,0x136354,0x096052,0x186855,0x0d5c48,0x1a6e53][Math.floor(rand()*6)])
  const curve=t=>{let r=L*t, yy=h+fat*(1.32*pow(max(0,1-t),1.18)+lift*t**5-.06*sin(PI*t))
  return vec(sway(yy)+sin(a)*r,yy,cos(a)*r)}
+ if((j+k)%3!==0)boughs.push({curve,a,fat})
  leaf(curve,.41*fat,.212*fat,col,a,12,10)
  for(let v=0;v<4;v++)for(let sign of [-1,1]){
  let start=.1+v*.174+rand()*.037,span=.489-v*.035,reach=(.36-.043*v)*fat,turn=sign*(.4+.18*rand()),off=.18*rand()+.14
@@ -115,6 +117,26 @@ for(let i=0;i<19;i++){
 const pine=new T.BufferGeometry()
 for(let [nm,arr] of [['position',verts],['normal',normals],['color',colors]])pine.setAttribute(nm,new T.Float32BufferAttribute(arr,3))
 pine.setIndex(indices);mesh(foliage,pine,new T.MeshStandardMaterial({vertexColors:true,roughness:.89,side:T.DoubleSide}))
+// A second, low-detail mesh follows the existing boughs. Each patch
+// of snow starts tucked inside its branch, then rises through the needles.
+verts.length=normals.length=colors.length=indices.length=0
+const buried=[]
+for(const {curve,a,fat} of boughs){
+ const first=verts.length
+ leaf(t=>{
+  const pt=curve(.59+.43*t)
+  pt.y+=fat*(.158-.085*t)
+  return pt
+ },.208*fat,.085*fat,color(0xc9ebff),a,6,6)
+ for(let j=first;j<verts.length;j+=3)buried.push(verts[j],verts[j+1]-.21*fat,verts[j+2])
+}
+const drift=new T.BufferGeometry()
+drift.setIndex(indices)
+drift.setAttribute('position',new T.Float32BufferAttribute(buried,3))
+drift.setAttribute('normal',new T.Float32BufferAttribute(normals,3))
+drift.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+drift.morphAttributes.position=[new T.Float32BufferAttribute(verts,3)]
+const frost=mesh(foliage,drift,new T.MeshStandardMaterial({vertexColors:true,roughness:.93,side:T.DoubleSide}))
 // End the spruce at the collar. The socket sits below the lower star notch.
 const tip=group(tree,0,7.365*stretch,0)
 cyl(tip,gold,0,-.257,0,.039,.204,.082)
@@ -141,8 +163,30 @@ function topper(){
  mesh(tip,g,new T.MeshBasicMaterial({vertexColors:true}))
 }
 topper()
-glow(tip,0,0,-.08,2.48,0xff9226,.83)
+const aureole=glow(tip,0,0,-.08,2.48,0xff9226,.83)
 glow(tip,0,0,.17,1.14,0xffd36a,.29)
+// Fine gold rays around the topper and a scattering of warm pinpricks.
+const rays=group(tip,0,0,-.05)
+for(let i=0;i<30;i++){
+ const a=i*tau/30,length=i%3===0?.255:.118
+ const d=.46+length
+ rod(rays,shine,[.46*sin(a),.46*cos(a),0],[d*sin(a),d*cos(a),0],.002,.014)
+ if(i%3===0)ball(rays,shine,.78*sin(a),.78*cos(a),0,.022)
+}
+compact(rays)
+const flecks=texture((g,n)=>{
+ g.translate(n/2,n/2);g.fillStyle='#fff0bf'
+ g.beginPath();g.moveTo(0,-62)
+ for(let i=0;i<4;i++){g.quadraticCurveTo(3,-3,62,0);g.rotate(PI/2)}
+ g.fill()
+})
+const dust=[]
+for(let i=0;i<112;i++){
+ const a=i*2.4,y=.94+6.26*((i*47)%113)/113,r=radius(y)+.33+.53*(.5+.5*cos(i*13))
+ dust.push(vec(r*sin(a),y*stretch,r*cos(a)))
+}
+const twinkles=add(tree,new T.Points(new T.BufferGeometry().setFromPoints(dust),
+ new T.PointsMaterial({map:flecks,transparent:true,depthWrite:false,blending:T.AdditiveBlending})))
 const strand=group(tree),wire=[],lampCount=131
 for(let i=0;i<=lampCount;i++){
  let t=i/lampCount,a=t*tau*4.75+.5,y=.96+5.9*t+.093*sin(3*a+1),r=radius(y)+.139
@@ -152,7 +196,13 @@ for(let i=0;i<=lampCount;i++){
 cord(strand,gold,wire,.009,500);compact(strand);strand.scale.y=stretch
 // A single point batch for all fairy-light halos, sized like world-space sprites.
 const halos=new T.PointsMaterial({map:soft,color:0xff981b,blending:T.AdditiveBlending,transparent:true,depthWrite:false})
-add(lights,new T.Points(new T.BufferGeometry().setFromPoints(wire.map(pt=>vec(...pt))),halos))
+const bulbs=new T.BufferGeometry().setFromPoints(wire.map(pt=>vec(...pt)))
+add(lights,new T.Points(bulbs,halos))
+// Reuse the light coordinates and move just the draw range during growth.
+const wave=new T.BufferGeometry().setAttribute('position',bulbs.getAttribute('position'))
+const sweep=add(lights,new T.Points(wave,halos.clone()))
+sweep.material.color.setHex(0xffc442)
+sweep.visible=false
 // Miniatures use local coordinates, facing +Z. The hook is above each model.
 function face(p,x,y,z,d=.14){
  for(let s of [-1,1]){ball(p,ink,x+s*d,y,z,.043,.056,.034);ball(p,white,x+s*d+.009,y+.016,z+.03,.011)}
@@ -468,6 +518,7 @@ function personalized(p,d){
 // Slot numbers are stable on the server. Only the camera's tour order is dense.
 const seats=branches(),items=[]
 const gallery=miniatures(renderer,scene,ornaments)
+let stage=0,startStage=0,decorated=false
 let scale=growth(0),startScale=scale,startSize=modelSize(0),unit=startSize,growAt=-Infinity
 let pendingBake=false,animating=false
 function dispose(root){
@@ -505,6 +556,13 @@ function updateGrowth(t){
  scale=lerp(startScale,growth(shared.length),s)
  unit=lerp(startSize,modelSize(shared.length),s)
  tree.scale.setScalar(scale)
+ const progress=lerp(startStage,shared.length,s)
+ const gaining=shared.length>startStage&&k<1
+ if(progress!==stage||!decorated||gaining){
+  decorate(progress,gaining?k:1)
+  decorated=true
+ }
+ stage=progress
  for(const it of items)it.size=it.revision==='preview'?.53:unit
  return k<1
 }
@@ -524,7 +582,7 @@ function arrange(rows,animate=false){
  items.splice(0,items.length,...route(next))
  items.forEach((it,i)=>it.id=i)
  if(rows.length!==previousCount){
-  startScale=scale;startSize=unit;growAt=animate&&!reduced?performance.now():-Infinity
+  startStage=stage;startScale=scale;startSize=unit;growAt=animate&&!reduced?performance.now():-Infinity
   previousCount=rows.length
  }
  updateGrowth(performance.now())
@@ -535,7 +593,7 @@ function arrange(rows,animate=false){
 let previousCount=0
 
 // Satin garland follows the cone. Gold piping catches the light at each edge.
-const decor=group(tree),ribbon=group(tree)
+const decor=group(tree),ribbon=group(tree),bows=[]
 const ribbonPath=(t,edge=0)=>{
  const a=2*Math.PI*(t*4.75)+.5
  const y=1.53+5.45*t+.093*sin(3*a+1)+.055*sin(2*a)+edge
@@ -580,6 +638,7 @@ for(let i=0;i<33;i++){
  const sub=new T.Object3D()
  sub.position.set(sin(a)*r,y*stretch,cos(a)*r)
  sub.rotation.y=a
+ sub.userData.from=1+Math.floor(i/2)
  sub.updateMatrix()
  const rad=.105+rand()*.053
  const glassAt=i%4===1?goldBall:i%3?redBall:pearlBall
@@ -604,10 +663,10 @@ for(let j=0;j<9;j++){
   decal(bow,silk,[[0,-.01],[.04*side,.02],[.18*side,-.21],[.106*side,-.19],[.084*side,-.263]],.042,.006)
  }
  ball(bow,gold,0,0,.04,.071)
- compact(bow);baubles.push(bow)
+ compact(bow);baubles.push(bow);bows.push({bow,t})
 }
 function spaceBaubles(){
- for(const b of baubles)b.visible=!items.some(it=>Math.hypot(it.x-b.position.x,it.z-b.position.z,it.h-b.position.y)<modelSize(items.length)*.69+.25)
+ for(const b of baubles)b.visible=(b.userData.from??0)<=items.length&&!items.some(it=>Math.hypot(it.x-b.position.x,it.z-b.position.z,it.h-b.position.y)<modelSize(items.length)*.69+.25)
  for(const {batch,poses} of batches){
   batch.count=0
   for(const {bauble,matrix} of poses)if(bauble.visible)batch.setMatrixAt(batch.count++,matrix)
@@ -681,12 +740,49 @@ function drawOrnaments(){
  gallery.finish()
  scatter(now)
 }
-const parcels=group(scene)
+const parcels=[]
 for(let [x,z,s,c,b,a] of [[-1.35,1.25,.88,berry,gold,.18],[-.54,1.88,.55,cream,red,-.27],[.39,1.68,.73,teal,gold,.13],[1.35,1.21,.94,red,gold,-.12],[1.96,.76,.47,cream,berry,-.3]]){
- let pack=group(parcels,x,s*.32,z*.79);pack.rotation.y=a;pack.scale.set(s,s*.866,s);gift(pack,c,b)
- shade(scene,x,.018,z*.79,s*1.77,s*1.58,.9)
+ let parcel=group(scene,x,0,z*.79)
+ parcels.push(parcel)
+ let pack=group(parcel,0,s*.32,0);pack.rotation.y=a;pack.scale.set(s,s*.866,s);gift(pack,c,b)
+ compact(pack)
+ shade(parcel,0,.018,0,s*1.77,s*1.58,.9)
 }
-compact(parcels)
+// Growth is measured from the rug. Keep the camera and cabin stationary.
+function decorate(n,phase){
+ const pulse=sin(PI*clamp((phase-.53)/.47))
+ sweep.visible=phase<.93
+ if(sweep.visible){
+  const end=Math.floor(phase/.93*(wire.length+16))
+  const start=max(0,end-16)
+  wave.setDrawRange(start,min(wire.length,end)-start)
+  sweep.material.opacity=.74*sin(PI*phase/.93)
+ }
+ const ramp=(from,to)=>clamp((n-from)/(to-from))
+ const length=ramp(14,53)
+ ribbon.visible=length>0
+ for(const part of ribbon.children){
+  const g=part.geometry,step=g===satin?6:48
+  g.setDrawRange(0,step*Math.floor(480*length))
+ }
+ for(const {bow,t} of bows)bow.scale.setScalar(max(.0001,clamp((length-t)*18)))
+ decor.visible=n>0
+ frost.visible=n>53
+ frost.morphTargetInfluences[0]=ramp(53,113)
+ const crown=ramp(96,150)
+ rays.visible=crown>0
+ rays.scale.setScalar(.55+.45*crown)
+ tip.scale.setScalar(.95+.23*crown+.12*pulse)
+ aureole.scale.setScalar(3.4-1.16*ramp(0,50)+1.6*crown+1.15*pulse)
+ twinkles.geometry.setDrawRange(0,Math.floor(dust.length*(.14+.64*ramp(30,150)+.22*ramp(150,capacity))))
+ twinkles.material.opacity=.62+.29*ramp(70,150)
+ for(const [i,parcel] of parcels.entries()){
+  const start=[11,-1,-1,31,74][i]
+  const size=start<0?1:ramp(start,start+1)
+  parcel.visible=size>0
+  parcel.scale.setScalar(max(.0001,size))
+ }
+}
 let width,height,homeDist,homeY,portrait,selected=-1,rot=0,zoom=0,focusY=4.35,dist=1.89,reach=1.65,ang=0,pose=null,velocity=0,grab=null,swing=0
 let cursor=0,goal=0,speed=0,editing=null,now=0,lastFrame=0,frame=null
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -697,7 +793,7 @@ const index=i=>(i%items.length+items.length)%items.length
 const pageWidth=()=>portrait?width:$('reader').offsetWidth
 function resize(){
  width=canvas.clientWidth;height=canvas.clientHeight;portrait=width/height<=.94
- let h=portrait?max(13.17,6.34*height/width):12.36
+ let h=portrait?max(13.92,6.48*height/width):12.88
  homeDist=h/extent;homeY=(portrait?.283:.291)*h
  const pixelScale=min(window.devicePixelRatio||1,1.65,Math.sqrt(2200000/width/height))
  renderer.setPixelRatio(pixelScale);renderer.setSize(width,height,false)
@@ -822,8 +918,11 @@ function draw(){
  camera.updateMatrixWorld()
  drawOrnaments()
  tip.rotation.y=-rot
- halos.size=.56*scale*2/extent
+ twinkles.material.size=(.185*scale+.045*(1-clamp(stage/50)))*2/extent
+ halos.size=(.42+.24*clamp(stage/150))*scale*2/extent
  halos.opacity=.94*(1-.47*f)
+ sweep.material.size=1.9*halos.size
+ sweep.visible=sweep.visible&&f<.12
  backdrop.style.transform='translate('+(-ang*5)+'%,'+(focusY-3.5)*f*2+'%) scale('+(1+f*.28)+')'
 
  $('dof').style.opacity=String(f*.98)
@@ -951,7 +1050,7 @@ let version=0,pulse=null,paused=null
 const visit=slot=>navigate(items.findIndex(it=>it.slot===slot))
 function refresh(){
  const n=shared.length
- const caption=offline?'Reconnecting to the tree…':!received?'Lighting the tree…':
+ const caption=GROWTH_PREVIEW?n+' sample ornaments'+(n?' · Drag to rotate':''):offline?'Reconnecting to the tree…':!received?'Lighting the tree…':
   n===0?'Be the first to hang an ornament':
   n===1?'1 person has added a little piece of themselves':n+' people have added a little piece of themselves'
  if($('count').textContent!==caption)$('count').textContent=caption
@@ -959,7 +1058,7 @@ function refresh(){
  $('find').hidden=!n
  $('findDivider').hidden=!n
  $('counter').hidden=$('prev').hidden=$('next').hidden=n<2
- $('add').ariaLabel=$('add').title=mine?'My ornament':'Design by hand'
+ if(!GROWTH_PREVIEW)$('add').ariaLabel=$('add').title=mine?'My ornament':'Design by hand'
  $('remove').hidden=mySlot===null
  $('hang').disabled=busy||!received||offline||(mySlot===null&&n>=capacity)
  $('hang').textContent=busy?'Saving…':offline?'Connecting to tree…':!received?'Checking tree…':mySlot!==null?'Update public ornament':n>=capacity?'Tree full':'Hang on public tree'
@@ -1011,11 +1110,12 @@ function showCommunity(data){
    }
   }
   if(newest&&!items.includes(newest)){$('arrival').hidden=true;newest=null}
-  if(!busy&&arrivals.length)announce(arrivals)
+  if(!GROWTH_PREVIEW&&!busy&&arrivals.length)announce(arrivals)
  }
  if($('library').open)listPeople()
 }
 async function sync(poll=false){
+ if(GROWTH_PREVIEW)return
  if(loading)return loading
  if(busy||(editing&&!gettingOwner)||document.hidden)return
  const request=++seq
@@ -1071,6 +1171,7 @@ function endEdit(){
  refresh();navigate(-1);sync()
 }
 async function save(action){
+ if(GROWTH_PREVIEW)return
  if(busy||!editing)return
  busy=true;seq++;refresh()
  $('maker').inert=true
@@ -1100,7 +1201,7 @@ function visibility(){
 document.addEventListener('visibilitychange',visibility)
 window.addEventListener('online',()=>sync())
 window.addEventListener('focus',()=>sync())
-setInterval(()=>sync(true),5500+Math.random()*1200)
+if(!GROWTH_PREVIEW)setInterval(()=>sync(true),5500+Math.random()*1200)
 kinds.forEach((name,i)=>$('shape').add(new Option(name,i)))
 palette.forEach((c,i)=>{
  const button=document.createElement('button');button.type='button'
@@ -1240,12 +1341,14 @@ function openGift(){
 }
 $('repair').href=workLink(promptText)
 $('broken').onclose=()=>clearPreviewUrl()
-window.addEventListener('hashchange',openGift)
+if(!GROWTH_PREVIEW)window.addEventListener('hashchange',openGift)
 $('latest').hidden=!latest()
 bg.addEventListener('load',reflect)
 if(bg.complete)reflect()
 refresh();resize();$('loading').hidden=true
-openGift();visibility()
+if(GROWTH_PREVIEW)previewGrowth(showCommunity,kinds,palette,motion)
+else openGift()
+visibility()
 let audio;
 function cabin(){
  const a=new AudioContext(),buf=a.createBuffer(1,a.sampleRate*9,a.sampleRate),samples=buf.getChannelData(0);

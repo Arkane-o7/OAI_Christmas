@@ -102,6 +102,7 @@ assert.equal(new Set(seats.map(({x,h,z})=>[x,h,z].join(','))).size,capacity)
 assert.deepEqual(route([]),[])
 for(let i=1;i<=capacity;i++){
  assert.ok(growth(i)>growth(i-1))
+ assert.ok(growth(i)<=1.0151)
  assert.ok(modelSize(i)>0&&modelSize(i)<=modelSize(i-1))
 }
 for(const n of [1,2,39,40,41,80,127,300,600]){
@@ -112,3 +113,6 @@ for(const n of [1,2,39,40,41,80,127,300,600]){
 const sparse=route([seats[599],seats[401],seats[9]])
 assert.deepEqual(sparse.map(s=>s.slot).sort((a,b)=>a-b),[9,401,599])
 console.log('One continuous camera route, stable branch positions and growth through 600 contributions passed')
+
+assert.ok(growth(150)>2*growth(0))
+for(const [a,b] of [[16,50],[50,100],[100,150]])assert.ok(growth(b)-growth(a)>.12)

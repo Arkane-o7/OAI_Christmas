@@ -29,3 +29,9 @@ Three.js, DM Sans and Fraunces notices are embedded in the build. The cabin back
 ## Cabin rendering
 
 Serve the entire dist directory at the site root. The browser selects one WebP background for its viewport. The snow and firelight use small CSS layers tied to that image, with motion disabled for reduced motion and data saver where available. WebGL renders on demand. When adding an interaction that changes the scene, call `invalidate()` to schedule a frame. Test the resting view after rotation, a camera transition, and a new arrival. Once the tree settles, the WebGL draw count should stay constant until something changes.
+
+## Growth preview
+
+Open `/growth.html` to play a read-only sequence with 0, 10, 50, 100 and 150 sample ornaments. Its fixtures are bundled separately. The page disables network connections and uses the same renderer and camera as the public tree. With reduced motion enabled, select a count to change stages instantly.
+
+Tree height and width follow the anchors in `lib/branches.mjs`, with continuous interpolation between counts and enough space for up to 600 members. Arrivals brighten the light strand for a moment. The star, ribbon, frost and gift pile all reflect the current community size. Removing an ornament also reverses its growth.
