@@ -112,3 +112,11 @@ for(const n of [1,2,39,40,41,80,127,300,600]){
 const sparse=route([seats[599],seats[401],seats[9]])
 assert.deepEqual(sparse.map(s=>s.slot).sort((a,b)=>a-b),[9,401,599])
 console.log('One continuous camera route, stable branch positions and growth through 600 contributions passed')
+
+import {presentRequest} from './gift.mjs'
+const presentPrompt=presentRequest('https://example.org',k)
+assert.ok(presentPrompt.includes('https://example.org/present/art/'))
+assert.ok(presentPrompt.includes('Preview my present'))
+assert.ok(!presentPrompt.includes('#coordinator='))
+assert.ok(!requestFor('https://example.org',k).includes('/present/'))
+console.log('Separate public and coordinator ChatGPT return URLs passed')

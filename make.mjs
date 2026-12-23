@@ -10,6 +10,10 @@ const flakes=Array.from({length:49},()=>
 const tile=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 224" fill="white">${flakes.join('')}</svg>`
 page=page.replace('SNOW_TILE',`url("data:image/svg+xml;base64,${Buffer.from(tile).toString('base64')}")`)
 page=page.replace('INTERFACE_CSS',fs.readFileSync('interface.css','utf8'))
+page=page.replace('BOX_CSS',fs.readFileSync('box.css','utf8'))
+page=page.replace('$letter',fs.readFileSync('fonts/letter.woff','base64'))
+page+='\n<!-- '+fs.readFileSync('fonts/OFL.txt','utf8')+' -->'
+page+='\n<!-- '+fs.readFileSync('lucide-LICENSE.txt','utf8')+' -->'
 for(const icon of ['star','baubles']){
  page=page.replace('$'+icon,'data:image/svg+xml;base64,'+fs.readFileSync(icon+'.svg','base64'))
 }

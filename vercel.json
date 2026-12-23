@@ -25,6 +25,7 @@
     { "source": "/growth.html", "destination": "/", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/present/:model*", "destination": "/index.html" },
     {
       "source": "/make/:recipe*",
       "destination": "/index.html"

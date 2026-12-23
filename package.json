@@ -2,7 +2,8 @@
   "name": "virtual-christmas-tree",
   "private": true,
   "scripts": {
-    "test": "node test.mjs",
+    "test": "node test.mjs && node test-coordinators.mjs",
+    "dev": "npm run build && node dev.mjs",
     "build": "node make.mjs"
   },
   "dependencies": {

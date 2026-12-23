@@ -65,3 +65,10 @@ export function workLink(prompt,parameter='prompt'){
  url.searchParams.set(parameter,prompt)
  return url.href
 }
+
+// The return URL marks a draft as a present. It carries no grant or invitation.
+export function presentRequest(origin,kinds){
+ const instructions=requestFor(origin+'/present',kinds)
+ return 'Make a tiny 3D Christmas present for our community tree. Ask me what I want to leave under the tree and what short public note I want with it. I can choose any object or ask for a surprise. Sculpt my chosen object as the gift itself, without wrapping, a string or a hanger. Use my note for the caption. '+
+  instructions.slice(instructions.indexOf('Think like a designer')).replace('Preview my ornament','Preview my present')
+}

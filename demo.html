@@ -10,7 +10,9 @@
 @font-face{font-family:Hanken;src:url(data:font/woff2;base64,$hanken-grotesk);font-weight:100 900;font-display:swap}
 @font-face{font-family:Bricolage;src:url(data:font/woff2;base64,$bricolage-grotesque);font-weight:200 800;font-display:swap}
 ROOM_CSS
+@font-face{font-family:Letter;src:url(data:font/woff;base64,$letter) format("woff");font-display:swap}
 INTERFACE_CSS
+BOX_CSS
 </style>
 <body>
 <svg style="display:none" aria-hidden="true"><defs>
@@ -20,7 +22,72 @@ INTERFACE_CSS
 <path id="out" d="M6 18 18 6M7 6h11v11"/>
 <path id="pen" d="m4 16-1 5 5-1 13-13a2.83 2.83 0 0 0-4-4L4 16zm10-10 4 4"/>
 <g id="ornament"><rect x="9" y="4" width="6" height="5" rx="1" fill="#b78331" stroke="none"/><circle cx="12" cy="3.2" r="2" stroke="#a67424"/><circle cx="12" cy="14.3" r="8.7" fill="#b32a28" stroke="none"/><circle cx="11.55" cy="13.6" r="7.85" fill="#df4937" stroke="none"/><path d="M12 7.5Q12 14 18 14 12 14 12 21 12 14 6 14 12 14 12 7.5" fill="#fff5cd" stroke="none"/><path d="m6.6 10.8 1.35-1.45" stroke="#ffbea5"/></g>
-</defs></svg>
+<g id="i-eye-off"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49" />
+  <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+  <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+  <path d="m2 2 20 20" /></g>
+<g id="i-link"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13" />
+  <path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11" />
+  <path d="m9 15 6-6" /></g>
+<g id="i-share-2"><circle cx="18" cy="5" r="3" />
+  <circle cx="6" cy="12" r="3" />
+  <circle cx="18" cy="19" r="3" />
+  <line x1="8.59" x2="15.42" y1="13.51" y2="17.49" />
+  <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" /></g>
+<g id="i-gift"><path d="M12 7v14" />
+  <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
+  <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" />
+  <rect x="3" y="7" width="18" height="4" rx="1" /></g>
+<g id="i-download"><path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" /></g>
+<g id="i-eye"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+  <circle cx="12" cy="12" r="3" /></g>
+<g id="i-arrow-up-right"><path d="M7 7h10v10" />
+  <path d="M7 17 17 7" /></g>
+<g id="i-chevron-right"><path d="m9 18 6-6-6-6" /></g>
+<g id="i-rotate-3d"><path d="m15.194 13.707 3.814 1.86-1.86 3.814" />
+  <path d="M16.472 7.528A5 10 0 1 0 13 21.798" />
+  <path d="M21.798 11A10 5 0 1 0 19 15.57" /></g>
+<g id="i-box"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+  <path d="m3.3 7 8.7 5 8.7-5" />
+  <path d="M12 22V12" /></g>
+<g id="i-pen-line"><path d="M13 21h8" />
+  <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></g>
+<g id="i-search"><path d="m21 21-4.34-4.34" />
+  <circle cx="11" cy="11" r="8" /></g>
+<g id="i-x"><path d="M18 6 6 18" />
+  <path d="m6 6 12 12" /></g>
+<g id="i-arrow-right"><path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" /></g>
+<g id="i-package-open"><path d="M12 22v-9" />
+  <path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z" />
+  <path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13" />
+  <path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z" /></g>
+<g id="i-snowflake"><path d="m10 20-1.25-2.5L6 18" />
+  <path d="M10 4 8.75 6.5 6 6" />
+  <path d="m14 20 1.25-2.5L18 18" />
+  <path d="m14 4 1.25 2.5L18 6" />
+  <path d="m17 21-3-6h-4" />
+  <path d="m17 3-3 6 1.5 3" />
+  <path d="M2 12h6.5L10 9" />
+  <path d="m20 10-1.5 2 1.5 2" />
+  <path d="M22 12h-6.5L14 15" />
+  <path d="m4 10 1.5 2L4 14" />
+  <path d="m7 21 3-6-1.5-3" />
+  <path d="m7 3 3 6h4" /></g>
+<g id="i-arrow-left"><path d="m12 19-7-7 7-7" />
+  <path d="M19 12H5" /></g>
+<g id="i-dices"><rect width="12" height="12" x="2" y="10" rx="2" ry="2" />
+  <path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6" />
+  <path d="M6 18h.01" />
+  <path d="M10 14h.01" />
+  <path d="M15 6h.01" />
+  <path d="M18 9h.01" /></g>
+<g id="i-images"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16" />
+  <path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2" />
+  <circle cx="13" cy="7" r="1" fill="currentColor" />
+  <rect x="8" y="2" width="14" height="14" rx="2" /></g></defs></svg>
 <div style="position:absolute;inset:0;overflow:hidden"><div id="backdrop"><div id="room" aria-hidden="true">
  <picture>
   <source media="(max-aspect-ratio:4/5)" srcset="/cabin-portrait.webp">
@@ -30,31 +97,44 @@ INTERFACE_CSS
   <div id="snow"></div>
  </div>
 </div></div></div>
-<canvas id="scene" aria-label="Christmas tree. Drag to rotate. Tap an ornament or use the arrow keys to explore."></canvas>
+<canvas id="scene" aria-label="Christmas tree. Drag to rotate. Tap an ornament or present or use the arrow keys to explore."></canvas>
 <div id="dof"></div><div id="edge"></div>
+<div id="tags" class="overview"></div>
 <header>
-<div class="brand overview"><img src="$star" width="46" height="53" alt=""><span>Virtual Christmas Tree<small>One tree. A little piece of everyone.</small></span></div>
-<button id="home" class="soft detail"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>Back to tree</button>
-<button hidden id="find" aria-label="Find an ornament" class="icon soft"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></button>
+ <div class="brand overview"><i><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-snowflake"/></svg></i><div>Virtual Christmas Tree<small>One tree. A little piece of everyone.</small></div></div>
+ <button id="home" class="soft detail"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-arrow-left"/></svg>Back to tree</button>
+ <div id="mobileCount" class="overview"></div>
+ <div class="row tools">
+  <button id="find" hidden class="soft" aria-label="Find an ornament"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-search"/></svg><span>Find a friend</span></button>
+  <button type="button" id="quiet" class="soft icon overview" aria-label="Hide controls" title="Hide controls"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-eye-off"/></svg></button>
+ </div>
 </header>
+<button type="button" id="reveal" class="icon" aria-label="Show controls" title="Show controls"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-eye"/></svg></button>
+<div class="overview" id="coordinatorBar" hidden><button id="coordinate"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-gift"/></svg><span>Leave a present</span></button></div>
+<div class="overview" id="directions" hidden>Drag to turn · Tap a keepsake</div>
 <footer class="overview">
-<div id="hint" role="status" aria-live="polite">Lighting the tree…</div>
-<div class="row dock" role="group" aria-label="Ornament actions">
-<button id="browse" hidden><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Browse<small id="count" aria-live="polite"></small></span></button>
-<div class="create-set">
-<a class="cta" id="create" target="_blank" rel="noopener noreferrer" aria-description="Opens ChatGPT Work with your ornament request"><svg viewBox="0 0 24 24"><use href="#ornament"/></svg><span id="createLabel">Create my ornament</span></a>
-<button id="add" aria-label="Design by hand" title="Design by hand"><svg viewBox="0 0 24 24"><use href="#pen"/></svg></button>
-</div></div>
+ <div id="hint" role="status" aria-live="polite">Lighting the tree…</div>
+ <div class="dock">
+   <button id="browse" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-package-open"/></svg><span>Ornament box<small id="count" aria-live="polite"></small></span></button>
+   <a class="cta" id="create" target="_blank" rel="noopener noreferrer" aria-description="Opens ChatGPT Work with your ornament request"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-snowflake"/></svg><span id="createLabel">Create my ornament</span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-arrow-up-right"/></svg></a>
+   <button id="add"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-pen-line"/></svg><span>Design by hand</span></button>
+ </div>
 </footer>
 <section id="reader" class="detail" aria-label="Ornament stories">
 <div id="pages" aria-live="polite"></div>
-<div class="pager"><button class="icon soft" id="prev" aria-label="Previous ornament"><svg viewBox="0 0 24 24" style="transform:rotate(180deg)"><use href="#arrow"/></svg></button><div id="counter"><span id="number"></span><i><b id="meter"></b></i><span id="total"></span></div><button class="icon soft" id="next" aria-label="Next ornament"><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button><button id="edit" hidden>Edit</button></div>
+<div class="story-actions">
+<button id="keepsake" class="cta"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-images"/></svg>Save story</button>
+<button id="share" class="soft"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-share-2"/></svg>Share</button>
+<button id="edit" hidden>Edit</button></div>
+<div class="pager"><button class="icon soft" id="prev" aria-label="Previous ornament"><svg viewBox="0 0 24 24" style="transform:rotate(180deg)"><use href="#arrow"/></svg></button><div id="counter"><span id="number"></span><i><b id="meter"></b></i><span id="total"></span></div><button class="icon soft" id="next" aria-label="Next ornament"><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button></div>
+<button id="join" hidden>Create my ornament <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-arrow-up-right"/></svg></button>
 </section>
+<button class="detail" id="rotate"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-rotate-3d"/></svg>Turn</button>
 <form id="maker">
 <div class="head"><h2 id="makerTitle">Make yours</h2><button type="button" hidden id="download" aria-label="Download 3D model as GLB"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>Save 3D</button><button type="button" id="custom" hidden>Use preset</button><button type="button" class="icon" id="cancel" aria-label="Cancel design"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button></div>
 <div id="fields">
 <div id="artDetails" hidden></div><input id="spin" type="range" min="-180" max="180" value="0" aria-label="Rotate sculpture" hidden>
-<div id="presets" class="row"><select aria-label="Ornament" id="shape"></select><button type="button" class="icon soft" id="shuffle" aria-label="Surprise me"><svg viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/></svg></button></div>
+<div id="presets" class="row"><button type="button" id="pickShape"><span>Astronaut</span> <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-chevron-right"/></svg></button><select aria-label="Ornament" id="shape" hidden></select><button type="button" class="icon soft" id="shuffle" aria-label="Surprise me"><svg viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/></svg></button></div>
 <div id="colors"></div>
 <details id="styleChoices" hidden><summary>Customize figurine</summary><div id="styleGrid"></div><button type="button" id="styleDone" class="cta">Review my ornament</button></details>
 <button type="button" id="studio">Build a figurine</button>
@@ -69,7 +149,24 @@ INTERFACE_CSS
 <button type="button" id="remove" hidden>Remove</button></div>
 </form>
 <dialog id="confirmRemove" aria-labelledby="removeTitle"><h2 id="removeTitle">Remove your ornament?</h2><p>It will disappear for everyone and the spot will open up.</p><div class="row"><button data-close class="soft pill">Keep it</button><button class="cta" id="acceptRemove">Remove</button></div></dialog>
-<dialog id="library" aria-labelledby="findTitle"><div class="head"><h2 id="findTitle">Find an ornament</h2><button class="icon" data-close aria-label="Close search"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button></div><div class="query"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input id="search" type="search" aria-label="Search" placeholder="Search names or ornaments"></div><div id="people"></div></dialog>
+<dialog id="present" aria-labelledby="presentHeading">
+ <button type="button" data-close id="closePresent" class="icon dismiss" aria-label="Close" title="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-x"/></svg></button>
+ <div class="postmark"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-gift"/></svg></div><small>COORDINATOR POST &nbsp; / &nbsp; 2026</small>
+ <h2 id="presentHeading">Under the tree</h2>
+ <p id="presentIntro">Leave a little something for everyone. Tell ChatGPT what to make, then come back to add your name and a note.</p>
+ <a id="giftAI" class="cta" target="_blank" rel="noopener noreferrer">Make a present with ChatGPT <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-arrow-up-right"/></svg></a>
+ <button id="giftManual"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-pen-line"/></svg>Design by hand</button>
+ <button id="giftVisit" hidden>Find my present</button>
+</dialog>
+<dialog id="postcard" aria-labelledby="cardTitle">
+ <button type="button" data-close id="closePostcard" class="icon dismiss" aria-label="Close" title="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-x"/></svg></button>
+ <h2 id="cardTitle">Your keepsake</h2>
+ <div id="proof" aria-live="polite"></div>
+ <p id="cardMsg"></p>
+ <div class="row"><a id="saveCard" class="cta" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-download"/></svg>Save PNG</a><button id="sendCard" class="soft" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-share-2"/></svg>Share</button></div>
+ <button id="copyLink"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-link"/></svg>Copy public link</button>
+ <input id="publicLink" readonly aria-label="Public link" hidden>
+</dialog>
 <dialog id="broken" aria-labelledby="brokenTitle"><h2 id="brokenTitle">Incomplete preview</h2><p>This link is missing part of the 3D drawing. Ask ChatGPT to resend the whole link, or start a fresh design.</p><a id="repair" class="cta" target="_blank" rel="noopener noreferrer">Try again with ChatGPT</a><button data-close class="soft pill">Close</button></dialog>
 <dialog id="connect" aria-labelledby="waitingTitle">
 <button data-close class="icon dismiss" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button>
@@ -88,6 +185,6 @@ INTERFACE_CSS
 </dialog>
 <button id="arrival" hidden aria-live="polite"><span id="arrivalText"></span><span>View <svg viewBox="0 0 24 24"><use href="#arrow"/></svg></span></button>
 <div id="notice"  role="status" hidden></div>
-<div id="label" hidden></div><div id="loading">Lighting the tree…</div>
+<div id="label" hidden></div><div id="loading" role="status"><div><img src="$star" alt="" width="78" height="86"><span>Lighting the tree…</span></div></div>
 <script>TREE_JS</script>
 </body></html>

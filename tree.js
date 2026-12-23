@@ -1,3 +1,6 @@
+import {setupBox} from './box.mjs'
+import {postcards} from './postcards.mjs'
+import {presentRequest} from './gift.mjs'
 import {growth,modelSize,branches,route,radius,stretch} from './lib/branches.mjs'
 import {miniatures} from './miniatures.mjs'
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
@@ -96,15 +99,15 @@ cord(foliage,wood,Array.from({length:18},(_,i)=>[sway(i*.4),i*.4,0]),.12)
 for(let j=0;j<12;j++){
  let y=.68+j*.483,R=radius(y),count=Math.round(5+R*4.8)
  for(let k=0;k<count;k++){
- let a=k*tau/count+j*2.4+rand()*.18,h=y+rand()*.43,L=R*(.91+rand()*.135),lift=.052+rand()*.166,fat=min(1,R*.83+.21)
+ let a=k*tau/count+j*2.4+rand()*.18,h=y+rand()*.485,L=R*(.875+rand()*.184),lift=.05+rand()*.223,fat=min(1,R*.83+.21)
  if(j>=11){h-=.19;L*=.88}
  let col=color([0x0f574d,0x136354,0x096052,0x186855,0x0d5c48,0x1a6e53][Math.floor(rand()*6)])
  const curve=t=>{let r=L*t, yy=h+fat*(1.32*pow(max(0,1-t),1.18)+lift*t**5-.06*sin(PI*t))
  return vec(sway(yy)+sin(a)*r,yy,cos(a)*r)}
- leaf(curve,.41*fat,.212*fat,col,a,12,10)
+ leaf(curve,.395*fat,.178*fat,col,a,12,10)
  for(let v=0;v<4;v++)for(let sign of [-1,1]){
- let start=.1+v*.174+rand()*.037,span=.489-v*.035,reach=(.36-.043*v)*fat,turn=sign*(.4+.18*rand()),off=.18*rand()+.14
- leaf(t=>{let pt=curve(start+span*t);pt.y+=fat*(off-.13*sin(PI*t)-.207*t);return pt.addScaledVector(vec(cos(a),0,-sin(a)),sign*reach*t)},.155*fat,.112*fat,col.clone().multiplyScalar(.94+rand()*.43),a+turn,7,7)
+ let start=.1+v*.174+rand()*.037,span=.494-v*.027,reach=(.36-.043*v)*fat,turn=sign*(.4+.18*rand()),off=.18*rand()+.14
+ leaf(t=>{let pt=curve(start+span*t);pt.y+=fat*(off-.13*sin(PI*t)-.207*t);return pt.addScaledVector(vec(cos(a),0,-sin(a)),sign*reach*t)},.145*fat,.099*fat,col.clone().multiplyScalar(.94+rand()*.43),a+turn,7,7)
  }
  }
 }
@@ -152,7 +155,8 @@ for(let i=0;i<=lampCount;i++){
 cord(strand,gold,wire,.009,500);compact(strand);strand.scale.y=stretch
 // A single point batch for all fairy-light halos, sized like world-space sprites.
 const halos=new T.PointsMaterial({map:soft,color:0xff981b,blending:T.AdditiveBlending,transparent:true,depthWrite:false})
-add(lights,new T.Points(new T.BufferGeometry().setFromPoints(wire.map(pt=>vec(...pt))),halos))
+const lightPoints=new T.BufferGeometry().setFromPoints(wire.map(pt=>vec(...pt)).reverse())
+add(lights,new T.Points(lightPoints,halos))
 // Miniatures use local coordinates, facing +Z. The hook is above each model.
 function face(p,x,y,z,d=.14){
  for(let s of [-1,1]){ball(p,ink,x+s*d,y,z,.043,.056,.034);ball(p,white,x+s*d+.009,y+.016,z+.03,.011)}
@@ -467,19 +471,67 @@ function personalized(p,d){
 }
 // Slot numbers are stable on the server. Only the camera's tour order is dense.
 const seats=branches(),items=[]
+// The outer row sits on the rug. Pairs of staggered parcels share a tier
+// only on busy trees. A gift never occupies a member's branch.
+function presentSeat(slot){
+ const rank=gifts.findIndex(row=>row.slot===slot)
+ const col=rank%24,tier=Math.floor(rank/24)
+ const a=(col%2?-1:1)*Math.ceil(col/2)*tau/24
+ const r=3.12+tier*.04
+ return {a,r,h:.41+tier*.65,x:r*sin(a),z:r*cos(a),row:30}
+}
+const giftColors=[[0xb3213e,cream],[0x80adce,berry],[0xffdaac,red],[0x813253,0xffb4bf]]
+function wrapGift(it){
+ const pkg=new T.Group()
+ gift(pkg,...giftColors[it.slot%giftColors.length])
+ compact(pkg)
+ return pkg
+}
+// Draw the exact painted model into a transparent square without changing
+// the camera or the size of the visible WebGL canvas.
+function paintMiniature(output,design){
+ const stage=new T.Scene(), model=group(stage), obj=group(model)
+ personalized(obj,design)
+ const bounds=new T.Box3().setFromObject(model,true)
+ const size=bounds.getSize(vec()),center=bounds.getCenter(vec())
+ obj.position.sub(center)
+ const half=max(size.x,size.y,size.z*.24)*.56
+ const lens=new T.OrthographicCamera(-half,half,half,-half,.01,16)
+ lens.position.z=6
+ for(const light of scene.children)if(light.isLight)stage.add(light.clone())
+ stage.environment=scene.environment;stage.environmentRotation.copy(scene.environmentRotation)
+ stage.environmentIntensity=scene.environmentIntensity
+ const side=output.width, old=renderer.getRenderTarget()
+ const image=new T.WebGLRenderTarget(side,side,{samples:side>300?2:0})
+ image.texture.colorSpace=T.SRGBColorSpace
+ try{
+  renderer.setRenderTarget(image)
+  renderer.render(stage,lens)
+  const pixels=new Uint8Array(side*side*4)
+  renderer.readRenderTargetPixels(image,0,0,side,side,pixels)
+  const ctx=output.getContext('2d'),frame=ctx.createImageData(side,side)
+  for(let j=0;j<side;j++)frame.data.set(pixels.subarray(j*side*4,(j+1)*side*4),(side-1-j)*side*4)
+  ctx.putImageData(frame,0,0)
+ }finally{
+  renderer.setRenderTarget(old);image.dispose()
+  model.traverse(o=>{if(o.isMesh&&o.geometry!==sphere&&o.geometry!==tinySphere)o.geometry.dispose()
+   if(o.material?.userData.unique)o.material.dispose()})
+ }
+}
 const gallery=miniatures(renderer,scene,ornaments)
 let scale=growth(0),startScale=scale,startSize=modelSize(0),unit=startSize,growAt=-Infinity
-let pendingBake=false,animating=false
+let pendingBake=false,animating=false,litAt=Infinity
 function dispose(root){
  root.removeFromParent()
  root.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material.userData.unique)o.material.dispose()}})
 }
 function releaseModel(it){
- if(it.root){dispose(it.root);it.root=null;it.body=null}
+ if(it.root){dispose(it.root);it.root=null;it.body=it.parcel=null}
 }
 function buildBody(it){
  const body=new T.Group(),obj=group(body)
  personalized(obj,it.design)
+ if(it.gift||it.bare){compact(body);return body}
  const top=new T.Box3().setFromObject(obj,true).max.y
  rod(body,gold,[0,0,-.06],[0,top,-.06],.014)
  cyl(body,gold,0,top-.012,0,.068,.112,.096)
@@ -492,12 +544,14 @@ function mount(it){
  if(it.root)return
  it.root=group(ornaments,it.x,it.h,it.z)
  it.root.rotation.y=it.a
- it.body=buildBody(it)
- it.root.add(it.body)
+ if(it.gift){it.parcel=wrapGift(it);it.root.add(it.parcel)}
+ else{it.body=buildBody(it);it.root.add(it.body)}
 }
-function makeItem(slot,design,revision){
- const {a,r,h,x,z,row}=seats[slot]
+function makeItem(slot,design,revision,record={}){
+ const gift=slot>=capacity
+ const {a,r,h,x,z,row}=gift?presentSeat(slot):seats[slot]
  return {slot,design,revision,a,r,h,x,z,row,point:vec(),root:null,tile:null,
+  uid:record.id||revision,number:slot+1-(gift?capacity:0),gift,created:record.created||0,
   size:unit,owner:design.name,title:design.title,story:design.story,arrival:-Infinity}
 }
 function updateGrowth(t){
@@ -505,29 +559,34 @@ function updateGrowth(t){
  scale=lerp(startScale,growth(shared.length),s)
  unit=lerp(startSize,modelSize(shared.length),s)
  tree.scale.setScalar(scale)
- for(const it of items)it.size=it.revision==='preview'?.53:unit
+ for(const it of items)it.size=it.gift?.86:it.revision==='preview'?.53:unit
  return k<1
 }
 function arrange(rows,animate=false){
  const previous=new Map(items.map(it=>[it.slot,it]))
  const next=[],arrivals=[]
- for(const row of rows){
+ for(const row of [...rows,...gifts]){
   const old=previous.get(row.slot)
   previous.delete(row.slot)
-  if(old&&old.revision===row.revision){next.push(old);continue}
+  if(old&&old.revision===row.revision){
+   if(old.gift)Object.assign(old,presentSeat(old.slot))
+   next.push(old);continue
+  }
   if(old)releaseModel(old)
-  const it=makeItem(row.slot,row.design,row.revision)
+  const it=makeItem(row.slot,row.design,row.revision,row)
   if(animate&&!old)arrivals.push(it)
   next.push(it)
  }
  previous.forEach(releaseModel)
- items.splice(0,items.length,...route(next))
+ items.splice(0,items.length,...route(next.filter(x=>!x.gift)),...next.filter(x=>x.gift).sort((a,b)=>a.slot-b.slot))
  items.forEach((it,i)=>it.id=i)
+ parcels.visible=!gifts.length
  if(rows.length!==previousCount){
   startScale=scale;startSize=unit;growAt=animate&&!reduced?performance.now():-Infinity
   previousCount=rows.length
  }
  updateGrowth(performance.now())
+ fitTree()
  hover(-1)
  pendingBake=true;invalidate()
  return arrivals
@@ -648,7 +707,7 @@ function drawOrnaments(){
   const entering=elapsed<1250&&!reduced
   if(entering)animating=true
   const close=selected>=0&&(abs(it.id-selected)<=1||abs(it.id-selected)===items.length-1||it.id===index(Math.round(cursor)))
-  if(large&&!close&&!entering){
+  if(large&&!it.gift&&!close&&!entering){
    if(!it.tile&&!visible)behind.push(it)
    if(!it.tile&&visible){
     if(baked===0||performance.now()<budget&&baked<3){
@@ -669,9 +728,23 @@ function drawOrnaments(){
   const offset=remain*remain
   const pop=1+remain*remain*(-1+3.7*phase)
   it.root.position.set(it.x+sin(yaw)*offset*1.45,it.h+offset*2.3,it.z+cos(rot)*offset*.85)
+  if(it.gift){
+   const unwrapped=zoom>.35&&close&&items.length&&it.id===index(Math.round(cursor))
+   if(zoom>.7&&!unwrapped)it.root.visible=false
+   it.parcel.visible=!unwrapped
+   it.parcel.scale.setScalar(.82*pop)
+   it.parcel.rotation.y=-.55*sin(yaw)
+   it.root.position.y=unwrapped?it.h:it.h-.09
+   if(!unwrapped){
+    if(it.body){dispose(it.body);it.body=null}
+    continue
+   }
+   if(!it.body){it.body=buildBody(it);it.root.add(it.body)}
+  }
   it.body.scale.setScalar(it.size*pop)
-  it.body.rotation.y=-.91*sin(yaw)+(editing?.art&&it.id===draftSlot?Number($('spin').value)*PI/180:0)
-  it.body.rotation.z=swing+.026*sin(it.slot*41)+remain*.59*sin(phase*PI*3.2)
+  it.body.rotation.y=-.91*sin(yaw)+(editing?.art&&it.id===draftSlot?Number($('spin').value)*PI/180:!editing&&selected===it.id?turnAngle:0)
+  const drift=!reduced&&!it.gift&&selected<0?clamp(1-(now-litAt)/2800):0
+  it.body.rotation.z=swing+.026*sin(it.slot*41)+remain*.59*sin(phase*PI*3.2)+drift*.071*sin((now)*.005+it.slot*37)
  }
  for(const it of behind){
   if(baked&& (performance.now()>budget||baked>=3)){pendingBake=true;break}
@@ -684,21 +757,29 @@ function drawOrnaments(){
 const parcels=group(scene)
 for(let [x,z,s,c,b,a] of [[-1.35,1.25,.88,berry,gold,.18],[-.54,1.88,.55,cream,red,-.27],[.39,1.68,.73,teal,gold,.13],[1.35,1.21,.94,red,gold,-.12],[1.96,.76,.47,cream,berry,-.3]]){
  let pack=group(parcels,x,s*.32,z*.79);pack.rotation.y=a;pack.scale.set(s,s*.866,s);gift(pack,c,b)
- shade(scene,x,.018,z*.79,s*1.77,s*1.58,.9)
+ shade(parcels,x,.018,z*.79,s*1.77,s*1.58,.9)
 }
 compact(parcels)
 let width,height,homeDist,homeY,portrait,selected=-1,rot=0,zoom=0,focusY=4.35,dist=1.89,reach=1.65,ang=0,pose=null,velocity=0,grab=null,swing=0
-let cursor=0,goal=0,speed=0,editing=null,now=0,lastFrame=0,frame=null
+let turnAngle=0, cursor=0,goal=0,speed=0,editing=null,now=0,lastFrame=0,frame=null
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let reduced=motion.matches
 motion.addEventListener('change',()=>{reduced=motion.matches;invalidate()})
 const wrap=a=>Math.atan2(sin(a),cos(a)),extent=2*Math.tan(camera.fov*PI/360)
 const index=i=>(i%items.length+items.length)%items.length
 const pageWidth=()=>portrait?width:$('reader').offsetWidth
+function fitTree(){
+ const density=clamp((scale-.75)/.265)
+ const tight=height<580
+ const h=portrait?max(12.95+density*1.88,(6.29+density*1.65)*height/width):
+  max(tight?11.55:9.94,8*height/width)+density*2.64
+ homeDist=h/extent;homeY=.273*h
+ if(portrait&&height<705)homeY-=h*(705-height)*.00029
+ if(!portrait&&height<500)homeY-=h*.055
+}
 function resize(){
  width=canvas.clientWidth;height=canvas.clientHeight;portrait=width/height<=.94
- let h=portrait?max(13.17,6.34*height/width):12.36
- homeDist=h/extent;homeY=(portrait?.283:.291)*h
+ fitTree()
  const pixelScale=min(window.devicePixelRatio||1,1.65,Math.sqrt(2200000/width/height))
  renderer.setPixelRatio(pixelScale);renderer.setSize(width,height,false)
  camera.aspect=width/height;camera.updateProjectionMatrix()
@@ -707,12 +788,12 @@ function resize(){
 }
 function nearDistance(it){
  if((editing?.style||editing?.art)&&portrait)return it.size*max(3.38,1.68/camera.aspect,1.48*height/max(height-$('maker').offsetHeight,1))/extent
- let frac=portrait?(editing?max(4.7,height/max(height-$('maker').offsetHeight,1)*1.45):4.35):2.47
+ let frac=portrait?(editing?max(4.7,height/max(height-$('maker').offsetHeight,1)*1.45):4.15):2.47
  return it.size*max(frac,(portrait?2.24:1.74)/camera.aspect)/extent
 }
 const cards=Array.from({length:3},()=>{
  const node=document.createElement('article')
- node.innerHTML='<small></small><h1></h1><p></p>'
+ node.innerHTML='<small></small><h1></h1><p></p><div class="edition"></div>'
  $('pages').append(node)
  return node
 })
@@ -722,7 +803,8 @@ function stories(c){
  for(let j=i-1;j<=i+1;j++){
  const el=cards[(j%3+3)%3],it=items[index(j)]
  if(el.item!==it){
- el.item=it;el.children[0].textContent=it.owner
+ el.item=it;el.children[0].textContent=(it.gift?'A present from ':'Made by ')+it.owner
+ el.children[3].textContent=(it.gift?'Coordinator gift':'Ornament')+' № '+String(it.number).padStart(3,'0')+'  ·  Christmas 2026'
  el.children[1].textContent=it.title;el.children[2].textContent=it.story
  }
  el.setAttribute('aria-hidden',String(j!==i))
@@ -732,7 +814,10 @@ function stories(c){
  $('number').textContent=String(active+1).padStart(2,'0')
  $('total').textContent=items.length
  $('meter').style.width=(active+1)*100/items.length+'%'
- $('edit').hidden=items[active].slot!==mySlot
+ $('edit').hidden=items[active].slot!==(items[active].gift?myGift:mySlot)
+ $('join').hidden=mySlot!==null
+ $('rotate').setAttribute('aria-label','Turn '+items[active].title)
+ if(active===index(goal)&&!grab)replaceLink(items[active])
 }
 function frameAt(c){
  const i=Math.floor(c),u=c-i,a=items[index(i)],b=items[index(i+1)]
@@ -742,7 +827,8 @@ function frameAt(c){
  zoom=1;ang=0;stories(c);invalidate()
 }
 function navigate(id){
- turning=null
+ turnAngle=0;turning=null
+ if(id<0&&!editing)replaceLink(null)
  if(!items[id])id=-1
  if(items[id]===newest)$('arrival').hidden=true
  grab=null;velocity=0;hover(-1);speed=0
@@ -756,6 +842,7 @@ function navigate(id){
  invalidate()
 }
 function settle(to,v=0){
+ turnAngle=0
  pose=null;goal=to;selected=index(to);speed=v
  if(reduced){cursor=goal;speed=0}
  frameAt(cursor)
@@ -768,7 +855,7 @@ function step(d){
  }
  grab=null;settle(goal+d,speed)
 }
-function home(){if(editing)endEdit();else if(selected>=0)navigate(-1)}
+function home(){if(document.body.classList.contains('quiet'))quiet(false);else if(editing)endEdit();else if(selected>=0)navigate(-1)}
 // At rest the canvas retains its last image. Only inputs, arrivals and
 // unfinished transitions or thumbnail work request another WebGL frame.
 function invalidate(){
@@ -780,6 +867,7 @@ function advance(t){
  const dt=clamp((t-lastFrame)/1000,0,.05)
  lastFrame=now=t
  const growing=updateGrowth(t)
+ if(growing)fitTree()
  animating=growing
  if(turning){
   const f=clamp((t-turning.start)/840)
@@ -812,7 +900,7 @@ function draw(){
  const f=zoom, closeZ=(reach+dist)*scale
  tree.rotation.y=rot
  const push=1-(1-f)**1.7
- const heightOffset=portrait?(editing?$("maker").offsetHeight/height*.5:.16):0
+ const heightOffset=portrait?(editing?$("maker").offsetHeight/height*.5:.21):0
  const targetY=lerp(homeY,focusY*scale,push),z=lerp(homeDist,closeZ,f)
  camera.position.set(ang*dist*f*scale,targetY+lerp(.42,.039*dist*scale,f),z)
  camera.lookAt(0,targetY,reach*f*scale)
@@ -823,11 +911,16 @@ function draw(){
  drawOrnaments()
  tip.rotation.y=-rot
  halos.size=.56*scale*2/extent
+ const lit=reduced||f>0||!Number.isFinite(litAt)?1:clamp((now-litAt)/1300)
+ lightPoints.setDrawRange(0,Math.ceil(lit*wire.length))
+ hot.opacity*=.13+.87*lit
+ if(!reduced&&!document.hidden&&Number.isFinite(litAt)&&now-litAt<2800)animating=true
  halos.opacity=.94*(1-.47*f)
  backdrop.style.transform='translate('+(-ang*5)+'%,'+(focusY-3.5)*f*2+'%) scale('+(1+f*.28)+')'
 
  $('dof').style.opacity=String(f*.98)
  renderer.render(scene,camera)
+ drawTags()
 }
 
 const ray=new T.Raycaster(),pointer=new T.Vector2()
@@ -850,15 +943,18 @@ function hover(id){
  canvas.style.cursor=id>=0?'pointer':grab?'grabbing':'grab'
  if(id<0)return
  let it=items[id],point=it.point.clone().project(camera)
- $('label').textContent=it.title;$('label').style.left=clamp((point.x+1)*width/2,89,width-89)+'px'
+ $('label').textContent=it.owner+' · '+it.title;$('label').style.left=clamp((point.x+1)*width/2,89,width-89)+'px'
  $('label').style.top=((1-point.y)*height*.5-height/23-9)+'px'
 }
 let lastInteraction=-Infinity
 window.addEventListener('pointerdown',()=>{turning=null;lastInteraction=performance.now()},{passive:true})
 canvas.onpointerdown=e=>{
  if(!e.isPrimary||e.button!==0||editing)return
+ if(document.body.classList.contains('quiet')){quiet(false);return}
+ $('directions').hidden=true
+ const turningModel=selected>=0&&Math.abs(e.clientX-width*(portrait?.5:.326))<min(width*.29,height*.24)&&Math.abs(e.clientY-height*(portrait?.29:.5))<height*.2
  canvas.setPointerCapture(e.pointerId);velocity=0
- grab={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,stamp:e.timeStamp,start:e.timeStamp,drag:false,v:0,origin:cursor,turn:rot,span:pageWidth()}
+ grab={turningModel,angle:turnAngle,id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,stamp:e.timeStamp,start:e.timeStamp,drag:false,v:0,origin:cursor,turn:rot,span:pageWidth()}
 }
 canvas.onpointermove=e=>{
  if(!grab){if(e.pointerType==='mouse')hover(pick(e.clientX,e.clientY));return}
@@ -867,6 +963,7 @@ canvas.onpointermove=e=>{
  const x=e.clientX-g.x,y=e.clientY-g.y
  if(!g.drag&&Math.hypot(x,y)<3)return
  if(!g.drag){g.drag=true;g.vertical=abs(y)>abs(x)*1.3;hover(-1)}
+ if(g.turningModel){turnAngle=g.angle+x*7/min(width,height);invalidate();return}
  if(g.vertical||selected>=0&&items.length<2)return
  const elapsed=max(6,e.timeStamp-g.stamp)
  g.v=lerp(g.v,(e.clientX-g.last)/elapsed,1-Math.exp(-elapsed/19))
@@ -888,6 +985,7 @@ function release(e,cancel=false){
  if(!cancel&&selected<0){const id=pick(e.clientX,e.clientY);if(id>=0)navigate(id)}
  return
  }
+ if(g.turningModel)return
  if(g.vertical){
  if(!cancel&&selected>=0&&y>65)home()
  return
@@ -899,11 +997,7 @@ function release(e,cancel=false){
  if(!cancel&&abs(cursor-start)<.64)dest=start+(flick?-Math.sign(v):abs(dx)>.21?Math.sign(dx):0)
  settle(dest,cancel?0:clamp(-v*1000/g.span,-5,5))
  }else if(!cancel){
- if(items.length&&e.pointerType!=='mouse'&&e.timeStamp-g.start<390&&abs(x)>32&&abs(x)>abs(y)){
- // Carry the gesture forward to the ornament rotating into view.
- const predict=rot+Math.sign(x)*.135
- navigate(items.reduce((a,b)=>abs(wrap(predict+a.a))<abs(wrap(predict+b.a))?a:b).id)
- }else velocity=reduced?0:clamp(v*3350/min(width,height),-4,4)
+ velocity=reduced?0:clamp(v*3350/min(width,height),-4,4)
  }
  invalidate()
 }
@@ -912,7 +1006,7 @@ canvas.onpointercancel=canvas.onlostpointercapture=e=>release(e,true)
 canvas.onpointerleave=()=>hover(-1)
 let wheelLast=0,travel=0,wheelDir=0,wheelPeak=0
 canvas.addEventListener('wheel',e=>{
- if(editing||e.ctrlKey)return
+ if(editing||e.ctrlKey||document.body.classList.contains('quiet'))return
  e.preventDefault()
  const d=(abs(e.deltaX)>abs(e.deltaY)?e.deltaX:e.deltaY)*(e.deltaMode?32:1),t=performance.now()
  if(t-wheelLast>115||wheelDir!==Math.sign(d)||abs(d)>wheelPeak*2.5){travel=0;wheelPeak=0}
@@ -923,50 +1017,107 @@ window.addEventListener('resize',resize)
 document.onkeydown=e=>{
  if(document.querySelector('dialog[open]'))return
  if(e.key==='Escape'){home();return}
- if(editing||e.repeat)return
+ if(editing||e.repeat||document.body.classList.contains('quiet'))return
  if(e.key==='ArrowLeft')step(-1)
  if(e.key==='ArrowRight')step(1)
 }
-$('prev').onclick=()=>step(-1);$('next').onclick=$('browse').onclick=()=>step(1)
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1)
 $('home').onclick=home
-function library(){
- $('search').value='';listPeople();$('library').showModal()
+$('rotate').onclick=()=>{turnAngle+=PI/3;invalidate()}
+const tray=setupBox({
+ getItems:()=>items.map(it=>({...it,id:it.uid})),
+ getPresets:()=>kinds.map((title,shape)=>({title,design:{shape,tint:editing?.tint||palette[0]}})),
+ choose:shape=>{$('shape').value=String(shape);$('shape').onchange()},
+ paint:paintMiniature,visit:slot=>visit(slot)
+})
+$('browse').onclick=()=>tray.open()
+$('find').onclick=()=>tray.open('search')
+$('pickShape').onclick=()=>tray.pick(editing.shape)
+function quiet(hide){
+ document.body.classList.toggle('quiet',hide)
+ $('directions').hidden=true
+ if(hide)$('reveal').focus({preventScroll:true})
+ else $('quiet').focus({preventScroll:true})
 }
-function listPeople(){
- const q=$('search').value.toLowerCase().trim()
- const choices=items.filter(t=>(t.owner+' '+t.title).toLowerCase().includes(q)).sort((a,b)=>a.owner.localeCompare(b.owner))
- $('people').replaceChildren()
- for(const item of choices){
-  const btn=document.createElement('button'),a=document.createElement('b'),b=document.createElement('span')
-  a.textContent=item.owner;b.textContent=item.title;btn.append(a,b)
-  btn.onclick=()=>{$('library').close();visit(item.slot)};$('people').append(btn)
+$('quiet').onclick=()=>quiet(true)
+$('reveal').onclick=()=>quiet(false)
+const tags=Array.from({length:3},()=>{
+ const tag=document.createElement('button')
+ tag.className='tag';tag.hidden=true
+ tag.onclick=()=>visit(tag.slot)
+ $('tags').append(tag)
+ return tag
+})
+function drawTags(){
+ if(selected!==-1||zoom>.03||editing||grab||Math.abs(velocity)>.08||turning){
+  for(const t of tags)t.hidden=true
+  return
  }
- if(!choices.length)$('people').textContent='No matches. Try another name.'
+ const list=[]
+ for(const it of items){
+  const front=cos(it.a+rot)
+  if(front<(it.gift?.48:.67))continue
+  const v=it.point.set(it.x,it.h,it.z).applyMatrix4(tree.matrixWorld).project(camera)
+  const x=(v.x+1)*width/2,y=(1-v.y)*height/2
+  if(y<88||y>height-54)continue
+  list.push({it,x,y,score:front-(Math.abs(y-height*.5)/height)*.32})
+ }
+ list.sort((a,b)=>b.score-a.score)
+ const shows=[list.find(a=>!a.it.gift),list.find(a=>a.it.gift)]
+ if(!portrait&&list.length>2)shows.push(list.find(a=>!a.it.gift&&Math.abs(a.y-shows[0]?.y)>110&&(!shows[1]||Math.abs(a.y-shows[1].y)>96)))
+ tags.forEach((tag,i)=>{
+  const p=shows[i]
+  tag.hidden=!p
+  if(!p)return
+  const {x,y,it}=p
+  const left=x>width*.53
+  const offset=it.gift?min(26,width*.058):min(48,width*.072)
+  const tx=clamp(x+(left?-offset:offset),left?128:12,left?width-12:width-128)
+  tag.style.left=Math.round(tx)+'px'
+  tag.style.top=Math.round(y-(it.gift?40:16))+'px'
+  tag.className='tag'+(left?' left':'')+(it.gift?' gift-tag':'')
+  tag.textContent=(it.gift?'From ':'')+it.owner
+  tag.slot=it.slot
+  tag.setAttribute('aria-label',(it.gift?'Open present from ':'See ornament by ')+it.owner)
+ })
 }
-$('search').oninput=listPeople;$('find').onclick=library
-let busy=false,loading=null,seq=0,shared=[],mySlot=null,draftSlot=0,received=false
-let previous=null,offline=false,gettingOwner=false
-const recordAt=i=>shared.find(r=>r.slot===i)
+let busy=false,loading=null,seq=0,shared=[],gifts=[],myGift=null,mySlot=null,draftSlot=0,received=false
+let previous=null,offline=false,gettingOwner=false,coordinator=false,giftMode=false,exchanging=false
+const recordAt=i=>i===null?null:(i>=capacity?gifts:shared).find(r=>r.slot===i)
+const ownSlot=()=>giftMode?myGift:mySlot
+const ownDesign=()=>giftMode?recordAt(myGift)?.design:mine
 let version=0,pulse=null,paused=null
 const visit=slot=>navigate(items.findIndex(it=>it.slot===slot))
 const publicNotice=$('privacy').textContent
+let linkWanted=null,showPass=false,started=false
+function replaceLink(it){
+ if(editing||linkWanted||!received||location.pathname!=='/'||exchanging)return
+ const hash=it?.uid?'#keepsake='+encodeURIComponent(it.uid):''
+ if(hash!==location.hash)history.replaceState(null,'','/'+hash)
+}
+postcards({current:()=>items[selected],paint:paintMiniature,notify})
 function refresh(){
- const n=shared.length
- const previewOnly=mySlot===null&&n>=capacity
- $('createLabel').textContent=previewOnly?'Create a preview':'Create my ornament'
- $('privacy').textContent=previewOnly?'The tree is full. You can preview your design here, but you can’t hang it yet.':publicNotice
- const caption=offline?'Reconnecting to the tree…':!received?'Lighting the tree…':n?'':'Be the first to hang an ornament'
- const count=previewOnly?n+' · Tree full':n?n+(n===1?' ornament':' ornaments'):caption
- if($('count').textContent!==count)$('count').textContent=count
- if($('hint').textContent!==caption)$('hint').textContent=caption
- $('hint').hidden=!caption
- $('browse').hidden=!n
- $('find').hidden=!n
- $('counter').hidden=$('prev').hidden=$('next').hidden=n<2
- $('add').ariaLabel=$('add').title=mine?'Edit my ornament':'Design by hand'
- $('remove').hidden=mySlot===null
- $('hang').disabled=busy||!received||offline||previewOnly
- $('hang').textContent=busy?'Saving…':offline?'Connecting to tree…':!received?'Checking tree…':mySlot!==null?'Update public ornament':n>=capacity?'Tree full':'Hang on public tree'
+ const n=shared.length,amount=n+gifts.length
+ const full=giftMode?myGift===null&&gifts.length>=48:mySlot===null&&n>=capacity
+ const blocked=giftMode&&!coordinator
+ const current=ownSlot()
+ $('createLabel').textContent=mySlot!==null?'Find mine':n>=capacity?'Create a preview':'Create my ornament'
+ $('create').classList.toggle('owned',mySlot!==null)
+ $('create').setAttribute('aria-description',mySlot!==null?'Go to your ornament':'Opens ChatGPT Work with your ornament request')
+ $('add').querySelector('span').textContent=mine?'Edit mine':'Design by hand'
+ $('privacy').textContent=blocked&&received?'Open the private coordinator link in this browser, then return here to post your present.':full?'All spots are taken. You can still preview your design.':giftMode?'Your name, present and note will be public. Keep this browser and your coordinator link to edit them.':publicNotice
+ $('hint').textContent=offline?'Reconnecting to the tree…':!received?'Lighting the tree…':n?'':'Be the first to hang an ornament'
+ $('hint').hidden=!!(received&&n&&!offline)
+ $('count').textContent=n+(n===1?' ornament':' ornaments')+(gifts.length?' · '+gifts.length+(gifts.length===1?' gift':' gifts'):'')
+ $('mobileCount').textContent=amount?$('count').textContent:''
+ $('browse').hidden=$('find').hidden=!amount
+ $('coordinatorBar').hidden=!coordinator
+ $('coordinate').querySelector('span').textContent=myGift!==null?'My present':'Leave a present'
+ $('counter').hidden=$('prev').hidden=$('next').hidden=amount<2
+ $('remove').hidden=current===null
+ $('removeTitle').textContent=giftMode?'Remove your present?':'Remove your ornament?'
+ $('hang').disabled=busy||!received||offline||full||blocked
+ $('hang').textContent=busy?'Saving…':offline?'Reconnecting…':!received?'Checking tree…':blocked?'Coordinator link required':full?'No spots left':giftMode?(current!==null?'Update public present':'Leave under the tree'):current!==null?'Update public ornament':'Hang on public tree'
 }
 let arrivalTimer,turning=null
 function announce(arrivals){
@@ -980,7 +1131,7 @@ function announce(arrivals){
  const featured=[front,...arrivals.filter(it=>it!==front).slice(-6)]
  featured.forEach((it,i)=>it.arrival=reduced?-Infinity:t+(canTurn?660:0)+i*85)
  const hello=$('arrival')
- $('arrivalText').textContent=arrivals.length===1?front.owner+' hung an ornament':arrivals.length+' new ornaments on the tree'
+ $('arrivalText').textContent=arrivals.length===1?front.owner+(front.gift?' left a present':' hung an ornament'):arrivals.length+' new keepsakes'
  hello.hidden=false
  hello.onclick=()=>{hello.hidden=true;visit(front.slot)}
  clearTimeout(arrivalTimer)
@@ -989,22 +1140,26 @@ function announce(arrivals){
 function showCommunity(data){
  const rows=expand(shared,data)
  if(!Array.isArray(rows)||rows.some(r=>!valid(r.design)||!Number.isInteger(r.slot)||r.slot<0||r.slot>=capacity))throw Error('Invalid tree')
- const wasReady=received,active=items[selected]?.slot
- const changed=rows.length!==shared.length||rows.some((r,i)=>r.revision!==shared[i]?.revision)
- shared=rows
+ const presents=data.gifts||[]
+ if(!Array.isArray(presents)||presents.some(r=>!valid(r.design)||!Number.isInteger(r.slot)||r.slot<capacity||r.slot>=capacity+48))throw Error('Invalid presents')
+ const wasReady=received,active=items[selected]?.uid
+ const changed=presents.length!==gifts.length||presents.some((r,i)=>r.revision!==gifts[i]?.revision)||rows.length!==shared.length||rows.some((r,i)=>r.revision!==shared[i]?.revision)
+ shared=rows;gifts=presents;coordinator=data.coordinator===true;myGift=data.myGift??null
  mySlot=data.mine
  const owned=recordAt(mySlot)
  mine=owned?.design??legacy
  version=data.version||0;pulse=data.pulse||null
- if(gettingOwner){previous=owned?.revision??null;gettingOwner=false}
+ if(gettingOwner){previous=recordAt(ownSlot())?.revision??null;gettingOwner=false
+  if(editing&&!$('name').value)$('name').value=ownDesign()?.name||''
+ }
  received=true;offline=false
  refresh()
- if(editing)return
+ if(editing){stopLoading();return}
  if(changed||!wasReady||busy){
   const arrivals=arrange(rows,wasReady)
   spaceBaubles()
   if(!busy&&selected>=0){
-   const next=items.findIndex(it=>it.slot===active)
+   const next=items.findIndex(it=>it.uid===active)
    if(next===-1)navigate(-1)
    else{
     const offset=next-goal
@@ -1017,15 +1172,30 @@ function showCommunity(data){
   if(newest&&!items.includes(newest)){$('arrival').hidden=true;newest=null}
   if(!busy&&arrivals.length)announce(arrivals)
  }
- if($('library').open)listPeople()
+ if(changed||!wasReady)tray.refresh()
+ if(linkWanted){
+  const link=linkWanted;linkWanted=null
+  const found=items.find(it=>it.uid===link)
+  if(found)visit(found.slot)
+  else{navigate(-1);notify('This keepsake is no longer on the tree.')}
+ }else if(showPass){
+  showPass=false
+  if(coordinator)openPresent()
+  else notify('Open your coordinator link in the same browser with cookies enabled.')
+ }else if(!wasReady&&items.length&&!reduced&&!sessionStorageSafe('seen')){
+  $('directions').hidden=false
+  sessionStorageSafe('seen','1')
+  setTimeout(()=>$('directions').hidden=true,5200)
+ }
+ stopLoading()
 }
 async function sync(poll=false){
  if(loading)return loading
- if(busy||(editing&&!gettingOwner)||document.hidden)return
+ if(exchanging||busy||(editing&&!gettingOwner)||document.hidden)return
  const request=++seq
  loading=(async()=>{
  try{
-  if(poll&&received&&pulse&&!offline){
+  if(poll&&received&&pulse&&!offline&&!coordinator){
    const check=await fetch('/api/tree?pulse=1',{signal:AbortSignal.timeout(10000)})
    if(check.ok&&(await check.json()).version===pulse)return
   }
@@ -1033,10 +1203,10 @@ async function sync(poll=false){
   if(!r.ok)throw Error()
   const data=await r.json()
   if(request!==seq||(editing&&!gettingOwner)||busy)return
-  const newOwn=data.mine!==null&&data.mine!==mySlot
+  const newOwn=giftMode?data.myGift!=null&&data.myGift!==myGift:data.mine!==null&&data.mine!==mySlot
   showCommunity(data)
-  if(newOwn&&dialog.open){dialog.close();visit(mySlot)}
- }catch{if(request===seq){offline=true;version=0;refresh()}}
+  if(newOwn&&dialog.open){dialog.close();visit(ownSlot())}
+ }catch{if(request===seq){offline=true;version=0;refresh();stopLoading()}}
  finally{loading=null}
  })()
  return loading
@@ -1046,7 +1216,7 @@ async function startEditor(data){
  // A linked design is local. Never wait for the community API to paint it.
  if(data&&!editing){
   draftSlot=0
-  previous=recordAt(mySlot)?.revision??null
+  previous=recordAt(ownSlot())?.revision??null
   gettingOwner=!received||offline
   compose(data)
   if(gettingOwner)sync()
@@ -1054,11 +1224,11 @@ async function startEditor(data){
  }
  if(!received||offline)await sync()
  if(!received||offline){notify('Couldn’t load the shared tree. Please retry.');return}
- if(editing){compose(data??mine);return}
+ if(editing){compose(data??ownDesign());return}
 
  draftSlot=0
- previous=recordAt(mySlot)?.revision??null
- compose(data??mine)
+ previous=recordAt(ownSlot())?.revision??null
+ compose(data??ownDesign())
 }
 function closePreview(){
  editing=null;document.body.classList.remove('making')
@@ -1071,7 +1241,7 @@ function closePreview(){
 function endEdit(){
  if(busy)return
  clearPreviewUrl();gettingOwner=false
- closePreview()
+ closePreview();mode(false)
  refresh();navigate(-1);sync()
 }
 async function save(action){
@@ -1079,16 +1249,16 @@ async function save(action){
  busy=true;seq++;refresh()
  $('maker').inert=true
  try{
-  const r=await fetch('/api/tree'+(version?'?after='+version:''),{method:action,headers:{'Content-Type':'application/json'},body:JSON.stringify({public:true,previous,design:action==='POST'?editing:undefined}),signal:AbortSignal.timeout(35000)})
+  const r=await fetch('/api/tree'+(version?'?after='+version:''),{method:action,headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:giftMode?'gift':'ornament',public:true,previous,design:action==='POST'?editing:undefined}),signal:AbortSignal.timeout(35000)})
   const result=await r.json()
   if(!r.ok){notify(result.error||'Couldn’t save. Try again.');return}
   clearPreviewUrl()
   closePreview()
-  legacy=null
-  try{localStorage.removeItem(storageKey)}catch{}
+  if(!giftMode){legacy=null;try{localStorage.removeItem(storageKey)}catch{}}
   showCommunity(result)
-  visit(mySlot)
-  notify(action==='POST'?'Visible to everyone on the tree':'Removed from the shared tree')
+  visit(ownSlot())
+  notify(action==='POST'?(giftMode?'Your present is under the tree':'Visible to everyone on the tree'):'Removed from the shared tree')
+  mode(false)
   try{localStorage.setItem('tree.changed',String(Date.now()))}catch{}
  }catch{notify('Save unconfirmed. Check your connection and try again.')}
  finally{busy=false;$('maker').inert=false;refresh()}
@@ -1121,6 +1291,7 @@ function preview(){
   $('arrival').hidden=true;newest=null
  }else items.forEach(releaseModel)
  const draft=makeItem(0,editing,'preview')
+ if(giftMode)draft.bare=true
  draft.id=0;draft.size=.53;items[0]=draft
  spaceBaubles()
  if(!pose&&selected===draftSlot)frameAt(draftSlot)
@@ -1146,6 +1317,12 @@ function compose(data=mine){
  $('custom').hidden=!!editing.art||(!editing.parts&&!editing.style)
  $('download').hidden=!editing.art
  $('shape').value=editing.shape??0
+ $('pickShape').querySelector('span').textContent=kinds[editing.shape??0]
+ if(giftMode)$('makerTitle').textContent='Your present'
+ if(editing.name==='Me'&&(editing.art||editing.style||editing.parts))editing.name=ownDesign()?.name||''
+ $('name').placeholder=giftMode?'Your public name':'Public nickname'
+ $('name').setAttribute('aria-label',$('name').placeholder)
+ $('story').placeholder=giftMode?'A note for everyone (optional)':'What makes it yours? (optional)'
  $('name').value=editing.name;$('story').value=editing.story;$('designTitle').value=editing.title
  refresh()
  preview();navigate(draftSlot)
@@ -1155,7 +1332,9 @@ for(const key of keys){
  sel.id='style-'+key;sel.setAttribute('aria-label',key)
  for(const x of wardrobe[key])sel.add(new Option(x[0].toUpperCase()+x.slice(1),x))
  sel.onchange=()=>{editing.style={...editing.style,[key]:sel.value};preview()}
- $('styleGrid').append(sel)
+ const label=document.createElement('label')
+ label.textContent=key[0].toUpperCase()+key.slice(1);label.append(sel)
+ $('styleGrid').append(label)
 }
 $('styleDone').onclick=()=>{
  $('styleChoices').open=false
@@ -1183,7 +1362,7 @@ $('download').onclick=async()=>{
 $('spin').oninput=()=>invalidate()
 $('studio').onclick=()=>compose({name:$('name').value,story:$('story').value,title:'Night Pilot',style:{character:'robot',keepsake:'planet',palette:'midnight',headwear:'space',emblem:'comet'}})
 $('shape').onchange=()=>{
- editing.shape=Number($('shape').value);editing.title=kinds[editing.shape]+(editing.side!==undefined?' & '+kinds[editing.side]:'');$('designTitle').value=editing.title;preview()
+ editing.shape=Number($('shape').value);$('pickShape').querySelector('span').textContent=kinds[editing.shape];editing.title=kinds[editing.shape]+(editing.side!==undefined?' & '+kinds[editing.side]:'');$('designTitle').value=editing.title;preview()
 }
 $('shuffle').onclick=()=>{
  $('shape').selectedIndex=(editing.shape+1+Math.floor(Math.random()*(kinds.length-1)))%kinds.length
@@ -1191,7 +1370,8 @@ $('shuffle').onclick=()=>{
  $('shape').onchange()
 }
 $('custom').onclick=()=>compose({name:$('name').value,title:kinds[0],shape:0,tint:palette[0],story:$('story').value})
-$('add').onclick=$('edit').onclick=()=>startEditor()
+$('add').onclick=()=>{mode(false);startEditor()}
+$('edit').onclick=()=>{mode(items[selected].gift);startEditor()}
 $('cancel').onclick=()=>endEdit()
 $('name').oninput=()=>$('name').setCustomValidity('')
 $('maker').onsubmit=e=>{
@@ -1207,12 +1387,37 @@ let noticeTimer
 function notify(t){clearTimeout(noticeTimer);$('notice').textContent=t;$('notice').hidden=false;noticeTimer=setTimeout(()=>$('notice').hidden=true,3100)}
 import {parseGift,requestFor,workLink,readStudio} from './gift.mjs'
 const dialog=$('connect')
-const promptText=requestFor(location.origin,kinds)
-for(const id of ['create','ai']){
- $(id).href=workLink(promptText)
- $(id).onclick=()=>dialog.showModal()
+const normalBrief=requestFor(location.origin,kinds)
+const giftBrief=presentRequest(location.origin,kinds)
+let promptText=normalBrief
+function mode(asGift){
+ giftMode=asGift
+ promptText=giftMode?giftBrief:normalBrief
+ for(const id of ['ai','retry','repair'])$(id).href=workLink(promptText)
+ $('fallback').href=workLink(giftMode?giftBrief:requestFor(location.origin,kinds,true))
+ $('waitingTitle').textContent=giftMode?'Make a present':'Make it yours'
+ dialog.querySelector('strong').textContent=giftMode?'Preview my present':'Preview my ornament'
+ $('copyBrief').textContent='Copy request';$('brief').hidden=true
+ $('latest').hidden=!latest()
 }
-$('retry').href=workLink(promptText)
+function openPresent(){
+ $('giftVisit').hidden=myGift===null
+ $('giftManual').lastChild.textContent=myGift===null?'Design by hand':'Edit my present'
+ $('presentIntro').textContent=myGift===null?'Tell ChatGPT what to leave for everyone. Open the preview, sign your gift tag and add a note.':'Your present is on the rug. You can change the message, make a replacement or take a look.'
+ $('present').showModal()
+}
+$('coordinate').onclick=openPresent
+$('giftAI').href=workLink(giftBrief)
+$('create').href=workLink(normalBrief)
+$('giftAI').onclick=()=>{$('present').close();mode(true);dialog.showModal()}
+$('giftManual').onclick=()=>{$('present').close();mode(true);startEditor()}
+$('giftVisit').onclick=()=>{$('present').close();visit(myGift)}
+$('create').onclick=e=>{
+ if(mySlot!==null){e.preventDefault();visit(mySlot);return}
+ mode(false);dialog.showModal()
+}
+$('join').onclick=()=>$('create').click()
+$('ai').onclick=()=>dialog.showModal()
 $('copyBrief').onclick=async()=>{
  try{
   await navigator.clipboard.writeText(promptText)
@@ -1222,37 +1427,68 @@ $('copyBrief').onclick=async()=>{
   $('copyBrief').textContent='Select and copy the request below'
  }
 }
-$('fallback').href=workLink(requestFor(location.origin,kinds,true))
 $('manual').onclick=()=>{dialog.close();if(!editing)startEditor()}
 document.querySelectorAll('[data-close]').forEach(btn=>btn.onclick=()=>btn.closest('dialog').close())
-const previewKey='virtualChristmasTree.preview'
+const previewKey=()=>giftMode?'virtualChristmasTree.present':'virtualChristmasTree.preview'
+function sessionStorageSafe(key,value){
+ try{if(value!==undefined)sessionStorage.setItem(key,value);return sessionStorage.getItem(key)}catch{return null}
+}
 function decodePreview(token){
  if(token.startsWith('/art/'))return readArt(token)
  return token.startsWith('/make/')?readStudio(token):parseGift(token,kinds,palette)
 }
-function latest(){
- try{return decodePreview(sessionStorage.getItem(previewKey)||'')}catch{return null}
-}
+function latest(){return decodePreview(sessionStorageSafe(previewKey())||'')}
 function clearPreviewUrl(){
- if(location.pathname.startsWith('/art/')||location.pathname.startsWith('/make/')||/^#(gift|pair)=/.test(location.hash))history.replaceState(null,'','/')
+ if(/^\/(present|art|make)\//.test(location.pathname)||/^#(gift|pair|keepsake)=/.test(location.hash))history.replaceState(null,'','/')
 }
 $('latest').onclick=()=>{const d=latest();if(d)startEditor(d)}
-function openGift(){
- const token=/^#(pair|gift)=/.test(location.hash)?location.hash:location.pathname
+async function openGift(){
+ const hash=location.hash
+ if(hash.startsWith('#coordinator=')){
+  history.replaceState(null,'','/')
+  exchanging=true
+  try{
+   const resp=await fetch('/api/tree',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({invite:hash.slice(13)}),signal:AbortSignal.timeout(10000)})
+   const result=await resp.json()
+   if(!resp.ok||result.coordinator!==true)notify(result.error||'This invitation has expired.')
+   else showPass=true
+  }catch{notify('Could not check this invitation. Reopen the link to retry.')}
+  finally{exchanging=false}
+  if(loading)await loading
+  await sync()
+  return
+ }
+ if(hash.startsWith('#keepsake=')){
+  linkWanted=hash.slice(10)
+  if(received)await sync()
+  return
+ }
+ const asGift=location.pathname.startsWith('/present/')
+ const token=/^#(pair|gift)=/.test(hash)?hash:asGift?location.pathname.slice(8):location.pathname
  if(!token.startsWith('/art/')&&!token.startsWith('/make/')&&!token.startsWith('#'))return
+ mode(asGift)
  const design=decodePreview(token)
  dialog.close()
- if(!design){$('broken').showModal();return}
- try{sessionStorage.setItem(previewKey,token)}catch{}
+ if(!design){$('broken').showModal();stopLoading();return}
+ sessionStorageSafe(previewKey(),token)
  $('latest').hidden=!latest()
- $('library').close()
+ tray.close()
  startEditor(design)
+ stopLoading()
 }
-$('repair').href=workLink(promptText)
 $('broken').onclose=()=>clearPreviewUrl()
 window.addEventListener('hashchange',openGift)
-$('latest').hidden=!latest()
+function stopLoading(){
+ if(started)return
+ started=true;litAt=performance.now()+130;invalidate()
+ const loader=$('loading')
+ if(reduced){loader.hidden=true;return}
+ loader.classList.add('lit')
+ setTimeout(()=>loader.hidden=true,575)
+}
 bg.addEventListener('load',reflect)
 if(bg.complete)reflect()
-refresh();resize();$('loading').hidden=true
-openGift();visibility()
+mode(false)
+refresh();resize()
+setTimeout(stopLoading,2100)
+openGift().finally(visibility)
