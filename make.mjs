@@ -10,12 +10,11 @@ const flakes=Array.from({length:49},()=>
 const tile=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 224" fill="white">${flakes.join('')}</svg>`
 page=page.replace('SNOW_TILE',`url("data:image/svg+xml;base64,${Buffer.from(tile).toString('base64')}")`)
 page=page.replace('INTERFACE_CSS',fs.readFileSync('interface.css','utf8'))
-for(const icon of ['star','baubles']){
- page=page.replace('$'+icon,'data:image/svg+xml;base64,'+fs.readFileSync(icon+'.svg','base64'))
-}
-for(const font of ['hanken-grotesk','bricolage-grotesque']){
-let dir=(fs.existsSync('node_modules')?'':'../')+'node_modules/@fontsource-variable/'+font
-page=page.replace('$'+font,fs.readFileSync(dir+'/files/'+font+'-latin-wght-normal.woff2','base64'))
+for(const font of ['hanken-grotesk','newsreader','great-vibes']){
+ const variable=font!=='great-vibes'
+ const dir=(fs.existsSync('node_modules')?'':'../')+'node_modules/@fontsource'+(variable?'-variable/':'/')+font
+ const file=font+'-latin-'+(variable?'wght':'400')+'-normal.woff2'
+ page=page.replace('$'+font,fs.readFileSync(dir+'/files/'+file,'base64'))
 page+='\n<!-- '+font+'\n'+fs.readFileSync(dir+'/LICENSE','utf8')+' -->'
 }
 page+='\n<!-- '+fs.readFileSync((fs.existsSync('node_modules')?'':'../')+'node_modules/three/LICENSE','utf8')+' -->'

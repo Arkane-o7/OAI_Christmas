@@ -712,7 +712,7 @@ function nearDistance(it){
 }
 const cards=Array.from({length:3},()=>{
  const node=document.createElement('article')
- node.innerHTML='<small></small><h1></h1><p></p>'
+ node.innerHTML='<h1></h1><p></p><small></small>'
  $('pages').append(node)
  return node
 })
@@ -722,8 +722,10 @@ function stories(c){
  for(let j=i-1;j<=i+1;j++){
  const el=cards[(j%3+3)%3],it=items[index(j)]
  if(el.item!==it){
- el.item=it;el.children[0].textContent=it.owner
- el.children[1].textContent=it.title;el.children[2].textContent=it.story
+ el.item=it
+ el.children[0].textContent=it.title
+ el.children[1].textContent=it.story
+ el.children[2].textContent=it.owner
  }
  el.setAttribute('aria-hidden',String(j!==i))
  el.style.transform='translate3d('+((j-c)*100)+'%,0,0)'
@@ -949,19 +951,25 @@ let previous=null,offline=false,gettingOwner=false
 const recordAt=i=>shared.find(r=>r.slot===i)
 let version=0,pulse=null,paused=null
 const visit=slot=>navigate(items.findIndex(it=>it.slot===slot))
+const publicNotice=$('privacy').textContent
 function refresh(){
  const n=shared.length
+ const previewOnly=mySlot===null&&n>=capacity
+ $('createLabel').textContent=previewOnly?'Create a preview':'Create my ornament'
+ $('privacy').textContent=previewOnly?'The tree is full. You can preview your design here, but you can’t hang it yet.':publicNotice
  const caption=offline?'Reconnecting to the tree…':!received?'Lighting the tree…':n?'':'Be the first to hang an ornament'
- const count=n?n+(n===1?' ornament':' ornaments'):caption
+ const count=previewOnly?n+' · Tree full':n?n+(n===1?' ornament':' ornaments'):caption
  if($('count').textContent!==count)$('count').textContent=count
  if($('hint').textContent!==caption)$('hint').textContent=caption
  $('hint').hidden=!caption
+ document.body.classList.toggle('tall',n>=60)
+ document.body.classList.toggle('hide-tagline',n>=250)
  $('browse').hidden=!n
  $('find').hidden=!n
  $('counter').hidden=$('prev').hidden=$('next').hidden=n<2
- $('add').ariaLabel=$('add').title=mine?'Edit my ornament':'Design by hand'
+ $('handLabel').textContent=mine?'Edit my ornament':'Design by hand'
  $('remove').hidden=mySlot===null
- $('hang').disabled=busy||!received||offline||(mySlot===null&&n>=capacity)
+ $('hang').disabled=busy||!received||offline||previewOnly
  $('hang').textContent=busy?'Saving…':offline?'Connecting to tree…':!received?'Checking tree…':mySlot!==null?'Update public ornament':n>=capacity?'Tree full':'Hang on public tree'
 }
 let arrivalTimer,turning=null
@@ -1152,6 +1160,11 @@ for(const key of keys){
  for(const x of wardrobe[key])sel.add(new Option(x[0].toUpperCase()+x.slice(1),x))
  sel.onchange=()=>{editing.style={...editing.style,[key]:sel.value};preview()}
  $('styleGrid').append(sel)
+}
+$('styleDone').onclick=()=>{
+ $('styleChoices').open=false
+ $('styleChoices').querySelector('summary').focus({preventScroll:true})
+ $('fields').scrollTop=0
 }
 $('styleChoices').ontoggle=()=>{if(editing&&!pose)frameAt(draftSlot)}
 $('download').onclick=async()=>{
