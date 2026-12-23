@@ -51,6 +51,18 @@ assert.equal((await call(coordinator,{...gift,public:false})).status,400)
 assert.equal((await call(coordinator,{...gift,design:{...gift.design,name:''}})).status,400)
 assert.equal((await call(coordinator,{...gift,design:{...gift.design,art:'bad'}})).status,400)
 assert.equal((await call(coordinator,{...gift,design:{...gift.design,story:'a'.repeat(12000)}})).status,413)
+for(const story of [undefined,null,false,0,'   ','two\nlines','a\u202eb','x'.repeat(117)]){
+ assert.equal((await call(coordinator,{...gift,design:{...gift.design,story}})).status,400)
+}
+const noNotes=memory()
+for(const contribution of [{design,public:true,previous:null},gift]){
+ const [status]=await change(noNotes,'author','POST',{...contribution,design:{...contribution.design,story:''}},0,true)
+ assert.equal(status,200)
+}
+const published=publicTree((await noNotes.read()).rows,'visitor')
+assert.equal(published.records[0].design.story,'')
+assert.equal(published.gifts[0].design.story,'')
+console.log('Optional notes round-trip for ornaments and gifts. Invalid notes rejected.')
 const [post,wrap]=await Promise.all([call(coordinator,{design,public:true,previous:null}),call(coordinator,gift)])
 assert.equal(post.status,200)
 assert.equal(wrap.status,200)
