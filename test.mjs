@@ -73,7 +73,7 @@ assert.equal(lowercase.story,'I build 3D planets')
 assert.equal(readStudio(example.replace('Night-Pilot','Tiny-iBot')).title,'Tiny iBot')
 import {decodeArt,readArt} from './lib/art.mjs'
 import {modelFromArt} from './geometry.mjs'
-import {expand,capacity} from './lib/pages.mjs'
+import {expand,capacity} from './lib/tree-state.mjs'
 const sample=readArt('/art/Orchid-Tea/I-grow-my-own-morning/206078.F59C33.FFECAC.E86A91.507635~l1,0,0,-40,18,18,-33,27,27,-22,34,34,5,38,38,10,37,37~r2,0,10,0,37,37,2,0,90,0~t2,4,31,5,0,55,10,0,49,-17,0,31,-21,0~p5,2,5,5,20,25,35,35,33,13,21~e4,-13,46,0,18,9,7,-20~b1,0,0,0,6,4,3')
 assert.equal(modelFromArt(sample.art).children.length,6)
 assert.deepEqual(clean(sample),sample)
@@ -92,3 +92,23 @@ console.log('Geometry, malformed links, incremental sync, simultaneous batch and
 import {objectVersion} from './lib/community.mjs'
 assert.equal(objectVersion('W/"abcd"'),'"abcd"')
 assert.equal(objectVersion('"xyz"'),'"xyz"')
+
+import {branches,route,growth,modelSize} from './lib/branches.mjs'
+import {livePath} from './lib/community.mjs'
+assert.notEqual(livePath,'winter/community-v1.json')
+const seats=branches().map((p,slot)=>({...p,slot}))
+assert.equal(seats.length,capacity)
+assert.equal(new Set(seats.map(({x,h,z})=>[x,h,z].join(','))).size,capacity)
+assert.deepEqual(route([]),[])
+for(let i=1;i<=capacity;i++){
+ assert.ok(growth(i)>growth(i-1))
+ assert.ok(modelSize(i)>0&&modelSize(i)<=modelSize(i-1))
+}
+for(const n of [1,2,39,40,41,80,127,300,600]){
+ const tour=route(seats.slice(0,n))
+ assert.equal(new Set(tour.map(it=>it.slot)).size,n)
+ assert.ok(tour.every(p=>p===seats[p.slot]))
+}
+const sparse=route([seats[599],seats[401],seats[9]])
+assert.deepEqual(sparse.map(s=>s.slot).sort((a,b)=>a-b),[9,401,599])
+console.log('One continuous camera route, stable branch positions and growth through 600 contributions passed')

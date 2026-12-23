@@ -1,7 +1,6 @@
 import {get,put,BlobPreconditionFailedError} from '@vercel/blob'
 import {randomBytes,createHash} from 'node:crypto'
-import {change,publicTree,objectVersion} from '../lib/community.mjs'
-const path='winter/community-v1.json'
+import {change,publicTree,objectVersion,livePath as path} from '../lib/community.mjs'
 const store={
  batchDelay:220,
  async read(){

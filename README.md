@@ -14,9 +14,13 @@ Only Hang on public tree or Update public ornament publishes a contribution. The
 
 ## Operation
 
-The app renders 40 spots per page and allows up to 600 published models. Examples fill unused spots. Search covers all contributors. A visible tree checks for updates roughly every 12 to 14 seconds, with a short cached version check and incremental refresh. Focus also refreshes. Editing pauses routine polls. Public changes can take multiple checks to appear. No redeploy is needed.
+One continuous tree holds up to 600 contributions. The launch tree starts with fairy lights, ribbon, bows and traditional baubles. Only published contributions appear in search, the counter and the camera tour. Each gets a stable branch position. As people join, the tree scales up from its base. Swipe between neighboring ornaments, drag to turn the tree, or use search to fly to a name. Newcomers get an arrival animation and a View button. Reduced-motion mode skips animated transitions.
 
-The private winter/community-v1.json blob holds one-way ownership identifiers, public fields, slot, revision and update time. Writes batch per warm worker, compare the stored version and retry conflicts. The API validates geometry, revision and origin and requires explicit consent. It is an open link without automated content moderation or strong abuse protection. Monitor the Vercel Usage and Blob dashboards during an event. A local capacity test cannot guarantee hosting quotas or burst performance. For sustained public traffic plan for account-based controls, stronger rate limiting and database-backed storage.
+The overview renders distant models into a shared texture in small batches for large groups. Focused sculptures and their neighbors use the full 3D meshes. A visible tree checks for updates roughly every six seconds, with a short cached version check and incremental refresh. Focus also refreshes. Editing pauses routine polls. Public changes can take multiple checks to appear. No redeploy is needed.
+
+The pre-launch tree remains archived in the private file `winter/community-v1.json`. The live API and moderation command both use `livePath` from `lib/community.mjs`. They do not modify the archive.
+
+The private `winter/growing-tree-v2.json` blob holds one-way ownership identifiers, public fields, slot, revision and update time. Writes batch per warm worker, compare the stored version and retry conflicts. The API validates geometry, revision and origin and requires explicit consent. It is an open link without automated content moderation or strong abuse protection. Monitor the Vercel Usage and Blob dashboards during an event. A local capacity test cannot guarantee hosting quotas or burst performance. For sustained public traffic plan for account-based controls, stronger rate limiting and database-backed storage.
 
 For manual moderation, on a trusted machine with the server token configured, run `node moderate.mjs list`. Review the entry. To remove one published revision permanently use `node moderate.mjs remove <revision> --confirm`. A concurrent edit aborts removal. Review again before retrying. Never share the token or put it in the project archive.
 

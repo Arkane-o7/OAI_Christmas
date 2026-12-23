@@ -1,7 +1,9 @@
+import {growth,modelSize,branches,route,radius,stretch} from './lib/branches.mjs'
+import {miniatures} from './miniatures.mjs'
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
 import {modelFromArt} from './geometry.mjs'
 import {decodeArt,readArt} from './lib/art.mjs'
-import {size,capacity,expand} from './lib/pages.mjs'
+import {capacity,expand} from './lib/tree-state.mjs'
 import {createSculptor} from './sculpt.mjs'
 import {validStyle,wardrobe,keys} from './lib/styles.mjs'
 import * as T from 'three'
@@ -60,7 +62,7 @@ function compact(p){
  mesh(p,combined,mat)
  }
 }
-const stretch=1.164;foliage.scale.y=stretch;lights.scale.y=stretch
+foliage.scale.y=stretch;lights.scale.y=stretch
 // Curved sprays of tapered, overlapping evergreen leaves.
 const verts=[],normals=[],colors=[],indices=[]
 function leaf(path,width,thickness,col,az,steps=8,sides=8){
@@ -80,7 +82,7 @@ function leaf(path,width,thickness,col,az,steps=8,sides=8){
  }
 }
 function sway(y){return .052*sin(y*1.8)+.47*pow(clamp((y-6)/1.4),2.45)}
-const radius=y=>2.88-.382*y
+
 cord(foliage,wood,Array.from({length:19},(_,i)=>[sway(i*.4),i*.4,0]),.12)
 for(let j=0;j<12;j++){
  let y=.68+j*.483,R=radius(y),count=Math.round(5+R*4.8)
@@ -280,7 +282,7 @@ function bell(p){
  ring(p,berry,0,-.18,0,.368,.022).rotation.x=PI/2
  for(let s of [-1,1])ball(p,red,s*.145,.452,.081,.176,.089,.074).rotation.z=s*.3
 }
-// The next twenty-one keepsakes fill the tree to its event size.
+// Additional designs for the manual editor.
 function extra(p,kind){
  switch(kind){
  case 'headphones':
@@ -375,52 +377,10 @@ function extra(p,kind){
  cyl(p,gold,0,.481,0,.024,.181);ball(p,red,0,.57,0,.064);break
  }
 }
-const bonus=[
- ['headphones','On Repeat','Asha','I made a playlist for every exam. I still know my physics formulas by the chorus.'],
- ['pizza','Last Slice','Omar','I order a pizza for our study group and save a slice for whoever closes the lab.'],
- ['pencil','Margin Notes','Isa','I draw tiny cartoons in the margins of every lecture. My friends ask for them after class.'],
- ['berry','Berry Season','Lina','I planted strawberries on my balcony. This summer I grew exactly three and gave two away.'],
- ['suitcase','A Long Weekend','Ira','I keep a bag packed for the next cheap bus ticket. My favorite trips start on a Thursday.'],
- ['heart','Small Kindness','Jo','When I moved here, a stranger helped me carry my suitcase up five flights. I look out for new arrivals now.'],
- ['sun','First Light','Dani','My favorite seat on campus catches the sunrise. There’s room for two.'],
- ['whale','Whale Song','Jun','I used a recording of a humpback whale in my first piece of music. It sings the bass part.'],
- ['cake','Birthday Club','Nia','I started baking in the shared kitchen so nobody on our floor would miss a birthday cake.'],
- ['console','Player Two','Ravi','I build tiny games with my younger brother. He always gives himself the best power-ups.'],
- ['telescope','Clear Skies','Mae','Every time I see Jupiter through a telescope I call somebody over to look.'],
- ['flower','Pressed Petals','Ella','I press one flower in my journal every time I move somewhere new.'],
- ['vinyl','Side B','Luis','I rescue scratched records from the market. My favorite song skips in exactly the right spot.'],
- ['brush','Paint Water','Mina','My first mural still lives on the wall of our student café. I hid a cat in the clouds.'],
- ['bee','Pollinator','Bea','I planted herbs outside the lab. A very small bee visits at lunch every day.'],
- ['coffee','Long Black','Ahmed','I learned my first words of Italian from the barista next to my library.'],
- ['medal','The Final Lap','Liv','I came last in my first race. Three friends ran the final stretch with me.'],
- ['drum','Sound Check','Ben','I made a drum kit out of boxes before I got my first real one. My neighbors remember both.'],
- ['chess','Your Move','Mei','My grandfather and I have played the same chess game by post since September.'],
- ['guitar','Three Chords','Sid','I know three chords and somehow that’s enough for most nights around the fire.'],
- ['robot','Little Helper','Alex','I built a robot to water my plants. It has a name, a raincoat and a terrible sense of timing.']
-]
-
-const entries=[
- [astro,-16,4.35,.65,'The Space Cadet','Noor','I brought my telescope to the hostel roof one night. Now we have a little astronomy club.'],
- [moon,39,4.8,.63,'After Midnight','Anika','My best ideas arrive at 2 a.m. I’m still trying to work out what I meant by “a calendar for plants.”'],
- [plane,20,5.69,.66,'Paper Pilot','Arjun','My notebooks are full of wings. Last spring one of my gliders made it all the way across the quad.'],
- [cottage,-45,5.46,.58,'The Tiny Studio','Sam','My desk has room for a laptop and a jar of paintbrushes. Every world I build starts there.'],
- [photo,-47,3.63,.65,'The Candid Camera','Zoya','I take a photo at the end of every hackathon. My favorites are the ones where we’re asleep.'],
- [mug,-26,1.78,.617,'Cocoa for Two','Leo','I make two mugs before a late study session. Someone always wanders in looking for company.'],
- [book,-4,2.71,.64,'One More Page','Mira','I run the campus book club. I’ve fallen asleep on every book we’ve picked so far.'],
- [train,21,1.65,.69,'The Last Train','Ari','I learned to code on the train to school. I still like the sound of the tracks when I’m stuck.'],
- [p=>critter(p,0),48,3.66,.635,'Fox in the Stacks','Priya','I came for a quiet library corner. I stayed for the little fox that naps outside the window.'],
- [balloon,61,2.1,.59,'A Wider View','Kai','I moved three time zones away for school. Sunday dinner with my family is now a video call over breakfast.'],
- [rocket,101,4.62,.59,'First Launch','Dev','My first app had exactly one user. Thanks, Mum, for filing all fourteen bug reports.'],
- [snowman,132,3.25,.65,'First Snow','Tara','I set an alarm for the first snowfall of the year. All my flatmates came outside in their slippers.'],
- [saturn,160,5.17,.66,'The Ring Maker','Lin','My first simulation had two planets. One immediately flew away. Now I have a whole solar system.'],
- [mushroom,181,2.38,.66,'Under the Pines','Ren','I photograph every mushroom I see on my way to class. It’s a long walk in autumn.'],
- [p=>critter(p,1),211,4.02,.64,'Polar Plunge','Isha','I joined the swimming club for the hot chocolate afterwards. I’ve grown quite fond of the water, too.'],
- [p=>gift(p,teal),246,2.17,.68,'The Secret Santa','Ada','I wrap tiny presents in the Sunday crossword and leave them on my friends’ desks.'],
- [bell,258,5.12,.62,'A Little Chime','Jules','I collect sounds on my phone. The bell above the campus café door made it into my first song.'],
- [p=>critter(p,2),281,2.8,.64,'Study Buddy','Max','My cat walks across my keyboard every morning. Sometimes he even fixes a typo.']
-]
-const kinds=['Astronaut','Moon','Biplane','Cottage','Camera','Mug','Book','Train','Fox','Balloon','Rocket','Snowman','Saturn','Mushroom','Penguin','Gift','Bell','Cat',...bonus.map(([kind])=>kind[0].toUpperCase()+kind.slice(1))]
-for(let [kind,title,owner,story] of bonus)entries.push([p=>extra(p,kind),0,0,.61,title,owner,story])
+const bonus=['headphones', 'pizza', 'pencil', 'berry', 'suitcase', 'heart', 'sun', 'whale', 'cake', 'console', 'telescope', 'flower', 'vinyl', 'brush', 'bee', 'coffee', 'medal', 'drum', 'chess', 'guitar', 'robot']
+const entries=[astro,moon,plane,cottage,photo,mug,book,train,p=>critter(p,0),balloon,rocket,snowman,saturn,mushroom,p=>critter(p,1),p=>gift(p,teal),bell,p=>critter(p,2)].map(fn=>[fn])
+const kinds=['Astronaut','Moon','Biplane','Cottage','Camera','Mug','Book','Train','Fox','Balloon','Rocket','Snowman','Saturn','Mushroom','Penguin','Gift','Bell','Cat',...bonus.map(kind=>kind[0].toUpperCase()+kind.slice(1))]
+for(const kind of bonus)entries.push([p=>extra(p,kind)])
 const palette=['#c32b36','#ea8626','#187c70','#456bb5','#8545ae','#d77494']
 const storageKey='littleTree.myDesign.v1'
 let mine=null,legacy=null
@@ -470,70 +430,189 @@ function personalized(p,d){
  let s=bounds.getSize(vec()),scale=1.03/max(s.x,s.y,s.z)
  model.scale.setScalar(scale);model.position.copy(bounds.getCenter(vec())).multiplyScalar(-scale)
 }
-// Six staggered rows. The row nearest the floor has ten spots.
-const spots=[]
-for(const [count,offset,h] of [[4,-14,5.92],[5,19,5.05],[6,-10,4.15],[7,16,3.27],[8,-7,2.32],[10,11,1.32]]){
- for(let i=0;i<count;i++)spots.push([offset+360*i/count,h+.09*sin(i*2.32+count)])
+// Slot numbers are stable on the server. Only the camera's tour order is dense.
+const seats=branches(),items=[]
+const gallery=miniatures(renderer,scene,ornaments)
+let scale=growth(0),startScale=scale,startSize=modelSize(0),unit=startSize,growAt=-Infinity
+let pendingBake=false,animating=false
+function dispose(root){
+ root.removeFromParent()
+ root.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material.userData.unique)o.material.dispose()}})
 }
-const order=[0,18,12,3,1,10,16,11,2,4,8,32,9,14,28,6,22,13,24,26,27,5,7,20,36,38,34,37,23,17,25,35,30,31,33,19,29,21,15]
-const items=[]
-function place(index,personal,revision){
- if(index===39&&!personal)personal={name:'Robin',title:'Late Night DJ',story:'My best playlists always start after the last train home.',shape:18,side:30,tint:palette[3]}
- const sample=entries[order[index]], [deg,h]=spots[index]
- let [fn,,,size,title,owner,story]=personal?[p=>personalized(p,personal),0,0,.63,personal.title,personal.name,personal.story]:sample
- const type=personal?personal.shape:order[index]
- size*=personal?.style ? .83 : .78
- const a=deg*PI/180,r=radius(h)+.343,x=sway(h)+r*sin(a),z=r*cos(a)
- let root=group(ornaments,x,h*stretch,z);root.rotation.y=a
- let body=group(root);body.scale.setScalar(size)
- let obj=group(body);fn(obj)
- obj.updateWorldMatrix(true,true)
- let bounds=new T.Box3().setFromObject(obj,true),top=(bounds.max.y-h*stretch)/size
- if(!personal?.art&&!personal?.parts&&!personal?.style&&personal?.side===undefined){
- top=({2:.247,5:.384,6:.394,7:.397,8:.544,10:.53,12:.405,15:.425,17:.544,19:.422,20:.467,23:.357,24:.488,25:.265,28:.25,32:.287,31:.462,34:.229,35:.3,37:.237})[type]??top
- if(type===34)rod(body,gold,[0,.235,0],[0,.118,0],.025)
- if(type===31||type===20||type===37)rod(body,gold,[0,top-.042,0],[.145,top-.096,0],.021)
- if(type===7)rod(body,gold,[0,.36,0],[-.061,.148,0],.022)
- }else{
- let b=group(body);rod(b,gold,[0,.02,-.05],[0,top,-.05],.016)
- }
- cyl(body,gold,0,top-.02,0,.067,.134,.102)
- ring(body,gold,0,top+.095,0,.072,.017)
- cord(body,gold,[[0,top+.171,0],[0,top+.33,-.02],[0,top+.553,-.47],[0,top+.64,-1.74]],.012)
+function releaseModel(it){
+ if(it.root){dispose(it.root);it.root=null;it.body=null}
+}
+function buildBody(it){
+ const body=new T.Group(),obj=group(body)
+ personalized(obj,it.design)
+ const top=new T.Box3().setFromObject(obj,true).max.y
+ rod(body,gold,[0,0,-.06],[0,top,-.06],.014)
+ cyl(body,gold,0,top-.012,0,.068,.112,.096)
+ ring(body,gold,0,top+.083,0,.069,.016)
+ cord(body,gold,[[0,top+.15,0],[0,top+.31,-.022],[0,top+.39,-.4],[0,top+.58,-1.02]],.012,10)
  compact(body)
- // A short sprig finishes each hanging point.
- let sprig=group(root,0,size*(top+.457),-.13)
- cord(sprig,0x174335,[[0,.012,.08],[.02,.07,-.23],[0,.11,-.56],[0,.26,-1.04]],.028,10)
- for(let j=0;j<8;j++){
- let side=j%2?1:-1, yy=.016+j*.015
- let needle=ball(sprig,j%3===0?0x1d6847:0x105240,side*.061,yy,-.086*j,.045,.041,.176)
- needle.rotation.y=side*.46;needle.rotation.x=.42
+ return body
+}
+function mount(it){
+ if(it.root)return
+ it.root=group(ornaments,it.x,it.h,it.z)
+ it.root.rotation.y=it.a
+ it.body=buildBody(it)
+ it.root.add(it.body)
+}
+function makeItem(slot,design,revision){
+ const {a,r,h,x,z,row}=seats[slot]
+ return {slot,design,revision,a,r,h,x,z,row,point:vec(),root:null,tile:null,
+  size:unit,owner:design.name,title:design.title,story:design.story,arrival:-Infinity}
+}
+function updateGrowth(t){
+ const k=reduced?1:clamp((t-growAt)/1200),s=k*k*(3-2*k)
+ scale=lerp(startScale,growth(shared.length),s)
+ unit=lerp(startSize,modelSize(shared.length),s)
+ tree.scale.setScalar(scale)
+ for(const it of items)it.size=it.revision==='preview'?.53:unit
+ return k<1
+}
+function arrange(rows,animate=false){
+ const previous=new Map(items.map(it=>[it.slot,it]))
+ const next=[],arrivals=[]
+ for(const row of rows){
+  const old=previous.get(row.slot)
+  previous.delete(row.slot)
+  if(old&&old.revision===row.revision){next.push(old);continue}
+  if(old)releaseModel(old)
+  const it=makeItem(row.slot,row.design,row.revision)
+  if(animate&&!old)arrivals.push(it)
+  next.push(it)
  }
- compact(sprig)
- const item={revision,root,body,a,r,h:h*stretch,size,title,owner,story,point:vec(),id:index}
- items[index]=item
+ previous.forEach(releaseModel)
+ items.splice(0,items.length,...route(next))
+ items.forEach((it,i)=>it.id=i)
+ if(rows.length!==previousCount){
+  startScale=scale;startSize=unit;growAt=animate&&!reduced?performance.now():-Infinity
+  previousCount=rows.length
+ }
+ updateGrowth(performance.now())
+ hover(-1)
+ pendingBake=true;dirty=true
+ return arrivals
 }
-order.forEach((_,i)=>place(i))
-place(39)
-function replaceSlot(id,design,revision){
- const old=items[id]
- old.root.removeFromParent()
- old.root.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material.userData.unique)o.material.dispose()}})
- place(id,design,revision)
+let previousCount=0
+
+// Satin garland follows the cone. Gold piping catches the light at each edge.
+const decor=group(tree),ribbon=group(tree)
+const ribbonPath=(t,edge=0)=>{
+ const a=2*Math.PI*(t*4.75)+.5
+ const y=.96+5.9*t+.093*sin(3*a+1)+.57+.055*sin(2*a)+edge
+ const r=radius(y)+.128
+ return vec(sway(y)+sin(a)*r,y*stretch,cos(a)*r)
 }
-const decor=group(tree)
-for(let i=0;i<15;i++){
- const a=i*2.4+.43,y=1.11+(i%6)*.925+(rand()-.5)*.29,r=radius(y)+.147
- let x=sin(a)*r,z=cos(a)*r
- if(items.some(t=>t.root.position.distanceTo(vec(x,y*stretch,z))<.75))continue
- const sub=group(decor,x,y*stretch,z);sub.rotation.y=a
- let rad=.112+rand()*.075
- ball(sub,i%3===1?gold:base(i%3?0xb80e20:0xeb2415,.38,.22),0,0,0,rad)
+const band=[],faces=[]
+for(let i=0;i<=480;i++){
+ for(const side of [-1,1])band.push(...ribbonPath(i/480,side*.043).toArray())
+ const j=i*2
+ if(i)faces.push(j-2,j-1,j,j,j-1,j+1)
+}
+const satin=new T.BufferGeometry()
+satin.setAttribute('position',new T.Float32BufferAttribute(band,3));satin.setIndex(faces);satin.computeVertexNormals()
+mesh(ribbon,satin,new T.MeshStandardMaterial({color:0xb8152c,metalness:.22,roughness:.42,side:T.DoubleSide}))
+for(const e of [-.043,.043])cord(ribbon,gold,Array.from({length:241},(_,i)=>ribbonPath(i/240,e).toArray()),.009,480)
+const baubles=[]
+for(let i=0;i<33;i++){
+ const a=i*2.4+.03,y=1.16+((i*4)%11)*.487+.11*sin(i*5),r=radius(y)+.191
+ const sub=group(decor,sin(a)*r,y*stretch,cos(a)*r)
+ sub.rotation.y=a
+ const rad=.105+rand()*.053
+ ball(sub,i%4===1?gold:base(i%3?0xb80e20:0xf4e0bc,.4,.22),0,0,0,rad)
  cyl(sub,gold,0,rad,0,.052,.066)
- rod(sub,gold,[0,rad,0],[0,rad+.278,-.61],.008)
- star(sub,cream,0,0,rad,.052)
+ rod(sub,gold,[0,rad+.03,0],[0,rad+.32,-.42],.01)
+ star(sub,i%3?cream:gold,0,0,rad,.048)
+ compact(sub);baubles.push(sub)
 }
-compact(decor)
+// Fabric loops and two folded tails where the ribbon turns around the tree.
+for(let j=0;j<9;j++){
+ const t=.043+j*.095,pt=ribbonPath(t)
+ const bow=group(decor,pt.x,pt.y,pt.z)
+ bow.rotation.y=Math.atan2(pt.x,pt.z)
+ bow.rotation.z=.12*sin(j*4)
+ const silk=base(0xce1929,.16,.32)
+ for(const side of [-1,1]){
+  const loop=ball(bow,silk,.124*side,.018,0,.145,.105,.06)
+  loop.rotation.z=.3*side
+  cord(bow,gold,[[.03*side,0,.03],[.19*side,.142,.022],[.25*side,.062,.022],[.195*side,-.056,.037],[.03*side,0,.045]],.009,14)
+  decal(bow,silk,[[0,-.01],[.04*side,.02],[.18*side,-.21],[.106*side,-.19],[.084*side,-.263]],.042,.006)
+ }
+ ball(bow,gold,0,0,.04,.071)
+ compact(bow);baubles.push(bow)
+}
+function spaceBaubles(){
+ for(const b of baubles)b.visible=!items.some(it=>Math.hypot(it.x-b.position.x,it.z-b.position.z,it.h-b.position.y)<modelSize(items.length)*.69+.25)
+}
+const sparkle=group(tree),sparks=[]
+for(let i=0;i<16;i++){
+ const dot=glow(sparkle,0,0,0,.1,0xffc759)
+ sparks.push(dot)
+}
+let newest=null
+function scatter(t){
+ const it=newest,k=it?(t-it.arrival)/1200:2
+ sparkle.visible=k>=0&&k<1&&!reduced
+ if(!sparkle.visible)return
+ sparkle.position.set(it.x,it.h,it.z)
+ for(const [i,dot] of sparks.entries()){
+  const a=i*2.4,d=it.size*(.5+1.2*k)*(1+.24*sin(i))
+  dot.position.set(sin(a)*d,cos(a)*d+.46-k*.48,.18+.13*cos(i))
+  dot.scale.setScalar((.11+.13*abs(sin(i)))*sin(PI*k))
+  dot.material.opacity=sin(PI*k)
+ }
+}
+function drawOrnaments(){
+ const limit=36,large=items.length>limit
+ const budget=performance.now()+6
+ let baked=0
+ const behind=[]
+ pendingBake=false
+ for(const it of items){
+  const yaw=wrap(rot+it.a)
+  const edge=lerp(-.04,.33,clamp(items.length/120))
+  const visible=cos(yaw)>edge||it.id===selected
+  const elapsed=now-it.arrival
+  const entering=elapsed<1250&&!reduced
+  if(entering)animating=true
+  const close=selected>=0&&(abs(it.id-selected)<=1||abs(it.id-selected)===items.length-1||it.id===index(Math.round(cursor)))
+  if(large&&!close&&!entering){
+   if(!it.tile&&!visible)behind.push(it)
+   if(!it.tile&&visible){
+    if(baked===0||performance.now()<budget&&baked<3){
+     const body=buildBody(it)
+     gallery.bake(it,body);dispose(body);baked++
+    }else pendingBake=true
+   }
+   if(!visible||it.tile||!it.root){
+    releaseModel(it)
+    if(visible&&it.tile)gallery.add(it,rot)
+    continue
+   }
+  }
+  if(!visible&&!close&&!it.root)continue
+  mount(it)
+  it.root.visible=visible
+  const phase=entering?clamp(elapsed/1040):1,remain=1-phase
+  const offset=remain*remain
+  const pop=1+remain*remain*(-1+3.7*phase)
+  it.root.position.set(it.x+sin(yaw)*offset*1.45,it.h+offset*2.3,it.z+cos(rot)*offset*.85)
+  it.body.scale.setScalar(it.size*pop)
+  it.body.rotation.y=-.91*sin(yaw)+(editing?.art&&it.id===draftSlot?Number($('spin').value)*PI/180:0)
+  it.body.rotation.z=swing+.026*sin(it.slot*41)+remain*.59*sin(phase*PI*3.2)
+ }
+ for(const it of behind){
+  if(baked&& (performance.now()>budget||baked>=3)){pendingBake=true;break}
+  const body=buildBody(it)
+  gallery.bake(it,body);dispose(body);baked++
+ }
+ gallery.finish()
+ scatter(now)
+}
 const parcels=group(scene)
 for(let [x,z,s,c,b,a] of [[-1.35,1.25,.88,berry,gold,.18],[-.54,1.88,.55,cream,red,-.27],[.39,1.68,.73,teal,gold,.13],[1.35,1.21,.94,red,gold,-.12],[1.96,.76,.47,cream,berry,-.3]]){
  let pack=group(parcels,x,s*.32,z*.79);pack.rotation.y=a;pack.scale.set(s,s*.866,s);gift(pack,c,b)
@@ -548,7 +627,7 @@ const index=i=>(i%items.length+items.length)%items.length
 const pageWidth=()=>portrait?width:$('reader').offsetWidth
 function resize(){
  width=canvas.clientWidth;height=canvas.clientHeight;portrait=width/height<=.94
- let h=portrait?max(13.17,5.96*height/width):11.75
+ let h=portrait?max(13.17,6.34*height/width):11.75
  homeDist=h/extent;homeY=(portrait?.283:.291)*h
  const pixelScale=min(window.devicePixelRatio||1,1.65,Math.sqrt(2200000/width/height))
  renderer.setPixelRatio(pixelScale);renderer.setSize(width,height,false)
@@ -568,12 +647,12 @@ const cards=Array.from({length:3},()=>{
  return node
 })
 function stories(c){
- if(editing||selected<0)return
+ if(editing||selected<0||!items.length)return
  const i=Math.round(c),active=index(i)
  for(let j=i-1;j<=i+1;j++){
  const el=cards[(j%3+3)%3],it=items[index(j)]
  if(el.item!==it){
- el.item=it;el.children[0].textContent=it.owner+(it.revision?'':' · Example')
+ el.item=it;el.children[0].textContent=it.owner
  el.children[1].textContent=it.title;el.children[2].textContent=it.story
  }
  el.setAttribute('aria-hidden',String(j!==i))
@@ -583,7 +662,7 @@ function stories(c){
  $('number').textContent=String(active+1).padStart(2,'0')
  $('total').textContent=items.length
  $('meter').style.width=(active+1)*100/items.length+'%'
- $('edit').hidden=page*size+active!==mySlot
+ $('edit').hidden=items[active].slot!==mySlot
 }
 function frameAt(c){
  const i=Math.floor(c),u=c-i,a=items[index(i)],b=items[index(i+1)]
@@ -593,6 +672,9 @@ function frameAt(c){
  zoom=1;ang=0;stories(c);dirty=true
 }
 function navigate(id){
+ turning=null
+ if(!items[id])id=-1
+ if(items[id]===newest)$('arrival').hidden=true
  grab=null;velocity=0;hover(-1);speed=0
  const from=selected
  selected=id;document.body.classList.toggle('focused',id>=0)
@@ -609,7 +691,7 @@ function settle(to,v=0){
  frameAt(cursor)
 }
 function step(d){
- if(editing)return
+ if(editing||!items.length||selected>=0&&items.length===1)return
  if(selected<0){
  const first=abs(wrap(rot))<.14?(d>0?0:items.length-1):items.reduce((a,b)=>abs(wrap(rot+a.a))<abs(wrap(rot+b.a))?a:b).id
  navigate(first);return
@@ -619,9 +701,17 @@ function step(d){
 function home(){if(editing)endEdit();else if(selected>=0)navigate(-1)}
 function advance(t){
  requestAnimationFrame(advance)
- if(!dirty&&!pose&&cursor===goal&&abs(velocity)<.005&&abs(swing)<.001&&(reduced||t-lastFrame<66))return
+ if(!pendingBake&&!animating&&!turning&&!dirty&&!pose&&cursor===goal&&abs(velocity)<.005&&abs(swing)<.001&&(reduced||t-lastFrame<66))return
  const dt=clamp((t-lastFrame)/1000,0,.05)
  lastFrame=now=t
+ const growing=updateGrowth(t)
+ animating=growing
+ if(turning){
+  const f=clamp((t-turning.start)/840)
+  rot=turning.from+turning.turn*f*f*(3-2*f)
+  if(f===1)turning=null
+ }
+ if(growing&&selected>=0&&!pose)frameAt(cursor)
  if(pose){
  const p=pose,it=items[selected],u=p.duration?clamp((t-p.time)/p.duration):1
  const k=u*u*(3-2*u),arc=sin(PI*k)
@@ -643,24 +733,18 @@ function advance(t){
  draw();dirty=false
 }
 function draw(){
- const f=zoom, closeZ=reach+dist
+ const f=zoom, closeZ=(reach+dist)*scale
  tree.rotation.y=rot
  const push=1-(1-f)**1.7
  const heightOffset=portrait?(editing?$("maker").offsetHeight/height*.5:.16):0
- const targetY=lerp(homeY,focusY,push),z=lerp(homeDist,closeZ,f)
- camera.position.set(ang*dist*f,targetY+lerp(.42,.072,f),z)
- camera.lookAt(0,targetY,reach*f)
- const shift=(editing?.style||editing?.art)?height*sway(focusY/stretch)*cos(rot)/(dist*extent):0
- camera.setViewOffset(width,height,(width*(portrait?0:.174)+shift)*f,height*f*heightOffset,width,height)
+ const targetY=lerp(homeY,focusY*scale,push),z=lerp(homeDist,closeZ,f)
+ camera.position.set(ang*dist*f*scale,targetY+lerp(.42,.039*dist*scale,f),z)
+ camera.lookAt(0,targetY,reach*f*scale)
+ camera.setViewOffset(width,height,width*(portrait?0:.174)*f,height*f*heightOffset,width,height)
  hot.opacity=1-.74*f;hot.transparent=true
 
  camera.updateMatrixWorld()
- for(let it of items){
- let yaw=wrap(rot+it.a)
- it.root.visible=cos(yaw)>-.19||it.id===selected
- it.body.rotation.y=-.91*sin(yaw)+(editing?.art&&it.id===draftSlot?Number($('spin').value)*PI/180:0)
- it.body.rotation.z=swing+.026*sin(it.id*41)
- }
+ drawOrnaments()
  tip.rotation.y=-rot+.22;tip.rotation.z=-.15
  for(let [i,l] of bulbs.entries())l.material.opacity=(.94+(reduced?0:.19*sin(now*.0026+i*5)))*(1-.47*f)
  backdrop.style.transform='translate('+(-ang*5)+'%,'+(focusY-3.5)*f*2+'%) scale('+(1+f*.28)+')'
@@ -677,9 +761,9 @@ function pick(x,y){
  ray.setFromCamera(pointer,camera)
  let winner=-1,best=Infinity
  for(let it of items){
- it.root.getWorldPosition(it.point)
- if(!it.root.visible||it.point.z<-.37)continue
- let d=ray.ray.distanceToPoint(it.point),limit=max(it.size*.602,homeDist*extent*22/height)
+ it.point.set(it.x,it.h,it.z).applyMatrix4(tree.matrixWorld)
+ if(it.point.z<it.r*scale*lerp(0,.33,clamp(items.length/120)))continue
+ let d=ray.ray.distanceToPoint(it.point),limit=max(it.size*.602*scale,homeDist*extent*16/height)
  if(d<limit&&d<best){winner=it.id;best=d}
  }
  return winner
@@ -692,6 +776,8 @@ function hover(id){
  $('label').textContent=it.title;$('label').style.left=clamp((point.x+1)*width/2,89,width-89)+'px'
  $('label').style.top=((1-point.y)*height*.5-height/23-9)+'px'
 }
+let lastInteraction=-Infinity
+window.addEventListener('pointerdown',()=>{turning=null;lastInteraction=performance.now()},{passive:true})
 canvas.onpointerdown=e=>{
  if(!e.isPrimary||e.button!==0||editing)return
  canvas.setPointerCapture(e.pointerId);velocity=0
@@ -704,7 +790,7 @@ canvas.onpointermove=e=>{
  const x=e.clientX-g.x,y=e.clientY-g.y
  if(!g.drag&&Math.hypot(x,y)<3)return
  if(!g.drag){g.drag=true;g.vertical=abs(y)>abs(x)*1.3;hover(-1)}
- if(g.vertical)return
+ if(g.vertical||selected>=0&&items.length<2)return
  const elapsed=max(6,e.timeStamp-g.stamp)
  g.v=lerp(g.v,(e.clientX-g.last)/elapsed,1-Math.exp(-elapsed/19))
  g.last=e.clientX;g.stamp=e.timeStamp
@@ -730,12 +816,13 @@ function release(e,cancel=false){
  return
  }
  if(selected>=0){
+ if(items.length<2)return
  const start=Math.round(g.origin),dx=-x/g.span,flick=abs(v)>.38&&abs(x)>9
  let dest=Math.round(cursor)
  if(!cancel&&abs(cursor-start)<.64)dest=start+(flick?-Math.sign(v):abs(dx)>.21?Math.sign(dx):0)
  settle(dest,cancel?0:clamp(-v*1000/g.span,-5,5))
  }else if(!cancel){
- if(e.pointerType!=='mouse'&&e.timeStamp-g.start<390&&abs(x)>32&&abs(x)>abs(y)){
+ if(items.length&&e.pointerType!=='mouse'&&e.timeStamp-g.start<390&&abs(x)>32&&abs(x)>abs(y)){
  // Carry the gesture forward to the ornament rotating into view.
  const predict=rot+Math.sign(x)*.135
  navigate(items.reduce((a,b)=>abs(wrap(predict+a.a))<abs(wrap(predict+b.a))?a:b).id)
@@ -770,13 +857,12 @@ function library(){
 }
 function listPeople(){
  const q=$('search').value.toLowerCase().trim()
- const choices=shared.map(row=>({id:row.slot,owner:row.design.name,title:row.design.title,revision:row.revision}))
- .concat(items.filter(it=>!it.revision).map(it=>({...it,id:it.id+page*size}))).filter(t=>(t.owner+' '+t.title).toLowerCase().includes(q)).sort((a,b)=>Number(!!b.revision)-Number(!!a.revision)||a.owner.localeCompare(b.owner))
+ const choices=items.filter(t=>(t.owner+' '+t.title).toLowerCase().includes(q)).sort((a,b)=>a.owner.localeCompare(b.owner))
  $('people').replaceChildren()
  for(const item of choices){
   const btn=document.createElement('button'),a=document.createElement('b'),b=document.createElement('span')
-  a.textContent=item.owner;b.textContent=item.title+(item.revision?'':' · Example');btn.append(a,b)
-  btn.onclick=()=>{$('library').close();visit(item.id)};$('people').append(btn)
+  a.textContent=item.owner;b.textContent=item.title;btn.append(a,b)
+  btn.onclick=()=>{$('library').close();visit(item.slot)};$('people').append(btn)
  }
  if(!choices.length)$('people').textContent='No match. Try another name.'
 }
@@ -784,52 +870,72 @@ $('search').oninput=listPeople;$('find').onclick=library
 let busy=false,loading=null,seq=0,shared=[],mySlot=null,draftSlot=0,received=false
 let previous=null,offline=false,gettingOwner=false
 const recordAt=i=>shared.find(r=>r.slot===i)
-let page=0,version=0,pulse=null
-const pageCount=()=>max(1,...shared.map(r=>1+Math.floor(r.slot/size)))
-const openPlace=()=>mySlot!==null?mySlot%size:max(0,items.findIndex(it=>!recordAt(page*size+it.id)))
-function paintPage(){
- for(let i=0;i<items.length;i++){
-  if(editing&&i===draftSlot)continue
-  const row=recordAt(page*size+i)
-  if(items[i].revision!==row?.revision)replaceSlot(i,row?.design,row?.revision)
- }
- dirty=true
-}
-function setPage(n){
- page=(n+pageCount())%pageCount()
- paintPage();refresh()
-}
-function visit(slot){
- if(slot==null){navigate(-1);return}
- setPage(Math.floor(slot/size));navigate(slot%size)
-}
-$('older').onclick=()=>setPage(page-1)
-$('newer').onclick=()=>setPage(page+1)
+let version=0,pulse=null,paused=null
+const visit=slot=>navigate(items.findIndex(it=>it.slot===slot))
 function refresh(){
- $('count').textContent=offline?'Offline · examples available':received?shared.length+' shared':'Connecting…'
- $('pageNav').hidden=pageCount()===1
- $('swipeHint').hidden=pageCount()>1
- $('currentPage').textContent='Page '+(page+1)+' of '+pageCount()
+ const n=shared.length
+ const caption=offline?'Reconnecting to the tree…':!received?'Lighting the tree…':
+  n===0?'Be the first to hang an ornament':
+  n===1?'1 person has added a little piece of themselves':n+' people have added a little piece of themselves'
+ if($('count').textContent!==caption)$('count').textContent=caption
+ $('browse').hidden=!n
+ $('find').hidden=!n
+ $('findDivider').hidden=!n
+ $('counter').hidden=$('prev').hidden=$('next').hidden=n<2
  $('add').ariaLabel=$('add').title=mine?'My ornament':'Design by hand'
  $('remove').hidden=mySlot===null
- $('hang').disabled=busy||!received||offline||(mySlot===null&&shared.length>=capacity)
- $('hang').textContent=busy?'Saving…':offline?'Connecting to tree…':!received?'Checking tree…':mySlot!==null?'Update public ornament':shared.length>=capacity?'Tree full':'Hang on public tree'
+ $('hang').disabled=busy||!received||offline||(mySlot===null&&n>=capacity)
+ $('hang').textContent=busy?'Saving…':offline?'Connecting to tree…':!received?'Checking tree…':mySlot!==null?'Update public ornament':n>=capacity?'Tree full':'Hang on public tree'
+}
+let arrivalTimer,turning=null
+function announce(arrivals){
+ const front=arrivals.reduce((a,b)=>cos(a.a+rot)>cos(b.a+rot)?a:b)
+ newest=front
+ const t=performance.now()
+ const turn=wrap(-front.a-rot)
+ const canTurn=!reduced&&selected<0&&!grab&&!pose&&!document.querySelector('dialog[open]')&&abs(velocity)<.02&&t-lastInteraction>2600&&abs(turn)>1.06
+ if(canTurn)turning={start:t,from:rot,turn}
+ // A large catch-up after a suspended tab should not mount hundreds of full meshes.
+ const featured=[front,...arrivals.filter(it=>it!==front).slice(-6)]
+ featured.forEach((it,i)=>it.arrival=reduced?-Infinity:t+(canTurn?660:0)+i*85)
+ const hello=$('arrival')
+ $('arrivalText').textContent=arrivals.length===1?front.owner+' hung an ornament':arrivals.length+' new ornaments on the tree'
+ hello.hidden=false
+ hello.onclick=()=>{hello.hidden=true;visit(front.slot)}
+ clearTimeout(arrivalTimer)
+ arrivalTimer=setTimeout(()=>hello.hidden=true,6000)
 }
 function showCommunity(data){
- data.records=expand(shared,data)
- if(!Array.isArray(data.records)||data.records.some(r=>!valid(r.design)||!Number.isInteger(r.slot)||r.slot<0||r.slot>=capacity))throw Error('Invalid tree')
- shared=data.records
+ const rows=expand(shared,data)
+ if(!Array.isArray(rows)||rows.some(r=>!valid(r.design)||!Number.isInteger(r.slot)||r.slot<0||r.slot>=capacity))throw Error('Invalid tree')
+ const wasReady=received,active=items[selected]?.slot
+ const changed=rows.length!==shared.length||rows.some((r,i)=>r.revision!==shared[i]?.revision)
+ shared=rows
  mySlot=data.mine
  const owned=recordAt(mySlot)
  mine=owned?.design??legacy
  version=data.version||0;pulse=data.pulse||null
- if(!received&&!editing)page=owned?Math.floor(mySlot/size):pageCount()-1
- if(!editing&&page>=pageCount())page=pageCount()-1
- paintPage()
  if(gettingOwner){previous=owned?.revision??null;gettingOwner=false}
  received=true;offline=false
  refresh()
- if(selected>=0)stories(cursor)
+ if(editing)return
+ if(changed||!wasReady||busy){
+  const arrivals=arrange(rows,wasReady)
+  spaceBaubles()
+  if(!busy&&selected>=0){
+   const next=items.findIndex(it=>it.slot===active)
+   if(next===-1)navigate(-1)
+   else{
+    const offset=next-goal
+    selected=goal=next;cursor+=offset
+    if(grab)grab.origin+=offset
+    if(!pose)frameAt(cursor)
+    stories(cursor)
+   }
+  }
+  if(newest&&!items.includes(newest)){$('arrival').hidden=true;newest=null}
+  if(!busy&&arrivals.length)announce(arrivals)
+ }
  if($('library').open)listPeople()
  dirty=true
 }
@@ -847,14 +953,9 @@ async function sync(poll=false){
   if(!r.ok)throw Error()
   const data=await r.json()
   if(request!==seq||(editing&&!gettingOwner)||busy)return
-  const fresh=data.records.find(r=>!shared.some(s=>s.revision===r.revision))
-  const wasReady=received
   const newOwn=data.mine!==null&&data.mine!==mySlot
   showCommunity(data)
-  if(wasReady&&fresh&&!editing){
-   if(newOwn&&dialog.open){dialog.close();visit(mySlot)}
-   else if(selected<0)notify(fresh.design.name+' shared an ornament')
-  }
+  if(newOwn&&dialog.open){dialog.close();visit(mySlot)}
  }catch{if(request===seq){offline=true;version=0;refresh()}}
  finally{loading=null}
  })()
@@ -864,7 +965,7 @@ async function startEditor(data){
  if(busy)return
  // A linked design is local. Never wait for the community API to paint it.
  if(data&&!editing){
-  draftSlot=Math.max(0,openPlace())
+  draftSlot=0
   previous=recordAt(mySlot)?.revision??null
   gettingOwner=!received||offline
   compose(data)
@@ -874,18 +975,23 @@ async function startEditor(data){
  if(!received||offline)await sync()
  if(!received||offline){notify('Couldn’t load the shared tree. Please retry.');return}
  if(editing){compose(data??mine);return}
- const spot=openPlace()
- if(mySlot===null&&shared.length>=capacity){notify('All 40 places are taken.');return}
- draftSlot=spot
+
+ draftSlot=0
  previous=recordAt(mySlot)?.revision??null
  compose(data??mine)
+}
+function closePreview(){
+ editing=null;document.body.classList.remove('making')
+ if(paused){
+  items.forEach(releaseModel)
+  items.splice(0,items.length,...paused);paused=null
+  arrange(shared);spaceBaubles()
+ }
 }
 function endEdit(){
  if(busy)return
  clearPreviewUrl();gettingOwner=false
- editing=null;document.body.classList.remove('making')
- const row=recordAt(page*size+draftSlot)
- replaceSlot(draftSlot,row?.design,row?.revision)
+ closePreview()
  refresh();navigate(-1);sync()
 }
 async function save(action){
@@ -897,8 +1003,7 @@ async function save(action){
   const result=await r.json()
   if(!r.ok){notify(result.error||'Couldn’t save. Try again.');return}
   clearPreviewUrl()
-  editing=null
-  document.body.classList.remove('making')
+  closePreview()
   legacy=null
   try{localStorage.removeItem(storageKey)}catch{}
   showCommunity(result)
@@ -914,7 +1019,7 @@ window.addEventListener('storage',e=>{if(e.key==='tree.changed')sync()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
 window.addEventListener('online',()=>sync())
 window.addEventListener('focus',()=>sync())
-setInterval(()=>sync(true),12000+Math.random()*1800)
+setInterval(()=>sync(true),5500+Math.random()*1200)
 kinds.forEach((name,i)=>$('shape').add(new Option(name,i)))
 palette.forEach((c,i)=>{
  const button=document.createElement('button');button.type='button'
@@ -925,7 +1030,14 @@ palette.forEach((c,i)=>{
 })
 function preview(){
  for(let [i,button] of [...$('colors').children].entries())button.setAttribute('aria-pressed',String(palette[i]===editing.tint))
- replaceSlot(draftSlot,editing,"preview")
+ if(!paused){
+  paused=items.splice(0)
+  for(const it of paused)releaseModel(it)
+  $('arrival').hidden=true;newest=null
+ }else items.forEach(releaseModel)
+ const draft=makeItem(0,editing,'preview')
+ draft.id=0;draft.size=.53;items[0]=draft
+ spaceBaubles()
  if(!pose&&selected===draftSlot)frameAt(draftSlot)
  dirty=true
 }
