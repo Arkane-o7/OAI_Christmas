@@ -24,8 +24,8 @@ The private `winter/growing-tree-v2.json` blob holds one-way ownership identifie
 
 For manual moderation, on a trusted machine with the server token configured, run `node moderate.mjs list`. Review the entry. To remove one published revision permanently use `node moderate.mjs remove <revision> --confirm`. A concurrent edit aborts removal. Review again before retrying. Never share the token or put it in the project archive.
 
-Three.js, DM Sans and Fraunces notices are embedded in the build. The cabin background is generated artwork.
+Three.js, Hanken Grotesk and Bricolage Grotesque notices are embedded in the build. The cabin background is generated artwork.
 
 ## Cabin rendering
 
-Serve the entire dist directory at the site root. The browser selects one WebP background for its viewport. The snow and firelight use small CSS layers tied to that image, with motion disabled for reduced motion and data saver where available. WebGL renders on demand. When adding an interaction that changes the scene, call `invalidate()` to schedule a frame. Test the resting view after rotation, a camera transition, and a new arrival. Once the tree settles, the WebGL draw count should stay constant until something changes.
+Serve the entire dist directory at the site root. The browser selects one WebP background for its viewport. Only the window snow uses animated CSS layers tied to the cabin image, with motion disabled for reduced motion and data saver where available. WebGL renders on demand. When adding an interaction that changes the scene, call `invalidate()` to schedule a frame. Test the resting view after rotation, a camera transition, and a new arrival. Once the tree settles, the WebGL draw count should stay constant until something changes.

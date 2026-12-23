@@ -1,1 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#2c1810"/><path fill="#ffd183" d="M20 3l4.8 11 12 1.1-9 8.2 2.6 12L20 29l-10.4 6.3 2.6-12-9-8.2 12-1.1z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 64">
+<defs>
+ <linearGradient id="pine" x2=".9" y2=".6"><stop stop-color="#a6eee0"/><stop offset=".47" stop-color="#3ec19a"/><stop offset="1" stop-color="#0e6453"/></linearGradient>
+ <linearGradient id="foil" x2=".9" y2="1"><stop stop-color="#fffce4"/><stop offset=".45" stop-color="#ffde85"/><stop offset="1" stop-color="#ef9e3c"/></linearGradient>
+</defs>
+<path fill="url(#foil)" d="M24 51h8v10q-4 1-8 0z"/>
+<g fill="url(#pine)" stroke="#c9f6cd" stroke-opacity=".56" stroke-width=".8">
+ <path d="M28 24Q18 42 4 51q-2 2 1 3 23 6 46 0 3-1 1-3Q38 42 28 24Z"/>
+ <path d="M28 16Q20 29 10 38q-3 3 1 4 17 4 34 0 4-1 1-4Q36 29 28 16Z"/>
+ <path d="M28 9Q23 19 15 27q-2 2 1 3 12 3 24 0 3-1 1-3Q33 19 28 9Z"/>
+</g>
+<path stroke="url(#foil)" stroke-width="2.4" stroke-linecap="round" fill="none" d="M15 29q14-1 20-8M11 43q21-3 29-12M11 55q24-4 34-13"/>
+<g fill="url(#foil)">
+ <path d="M28 0l2.6 5.6 6.2.7-4.6 4.3 1.3 6.1-5.5-3.1-5.5 3.1 1.3-6.1-4.6-4.3 6.2-.7z"/>
+ <path d="M8 13q0 6 5 6-5 0-5 6 0-6-5-6 5 0 5-6M48 20q0 5 4 5-4 0-4 5 0-5-4-5 4 0 4-5"/>
+ <circle cx="22" cy="34" r="2"/><circle cx="39" cy="50" r="2"/>
+</g>
+<g fill="#ff6450" stroke="#ffb088" stroke-width=".7"><circle cx="24" cy="23" r="2.5"/><circle cx="36" cy="38" r="2.8"/><circle cx="18" cy="48" r="3"/></g>
+</svg>

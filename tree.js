@@ -941,7 +941,7 @@ function listPeople(){
   a.textContent=item.owner;b.textContent=item.title;btn.append(a,b)
   btn.onclick=()=>{$('library').close();visit(item.slot)};$('people').append(btn)
  }
- if(!choices.length)$('people').textContent='No match. Try another name.'
+ if(!choices.length)$('people').textContent='No matches. Try another name.'
 }
 $('search').oninput=listPeople;$('find').onclick=library
 let busy=false,loading=null,seq=0,shared=[],mySlot=null,draftSlot=0,received=false
@@ -951,14 +951,15 @@ let version=0,pulse=null,paused=null
 const visit=slot=>navigate(items.findIndex(it=>it.slot===slot))
 function refresh(){
  const n=shared.length
- const caption=offline?'Reconnecting to the tree…':!received?'Lighting the tree…':
-  n===0?'Be the first to hang an ornament':
-  n===1?'1 person has added a little piece of themselves':n+' people have added a little piece of themselves'
- if($('count').textContent!==caption)$('count').textContent=caption
+ const caption=offline?'Reconnecting to the tree…':!received?'Lighting the tree…':n?'':'Be the first to hang an ornament'
+ const count=n?n+(n===1?' ornament':' ornaments'):caption
+ if($('count').textContent!==count)$('count').textContent=count
+ if($('hint').textContent!==caption)$('hint').textContent=caption
+ $('hint').hidden=!caption
  $('browse').hidden=!n
  $('find').hidden=!n
  $('counter').hidden=$('prev').hidden=$('next').hidden=n<2
- $('add').ariaLabel=$('add').title=mine?'My ornament':'Design by hand'
+ $('add').ariaLabel=$('add').title=mine?'Edit my ornament':'Design by hand'
  $('remove').hidden=mySlot===null
  $('hang').disabled=busy||!received||offline||(mySlot===null&&n>=capacity)
  $('hang').textContent=busy?'Saving…':offline?'Connecting to tree…':!received?'Checking tree…':mySlot!==null?'Update public ornament':n>=capacity?'Tree full':'Hang on public tree'
@@ -1123,9 +1124,10 @@ function preview(){
 }
 function compose(data=mine){
  $('name').setCustomValidity('')
+ $('fields').scrollTop=0
  editing=data?{...data}:{shape:0,tint:palette[0],story:'',name:'',title:kinds[0]}
  document.body.classList.add('making')
- $('makerTitle').textContent=editing.art||editing.style||editing.parts||editing.side!==undefined?'Made for you':mine?'My ornament':'Make yours'
+ $('makerTitle').textContent=editing.art||editing.style||editing.parts||editing.side!==undefined?'Your ornament':mine?'My ornament':'Design by hand'
  $('presets').hidden=$('colors').hidden=!!(editing.art||editing.parts||editing.style)
  $('styleChoices').hidden=!editing.style
  $('styleChoices').open=false

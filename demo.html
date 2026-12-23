@@ -7,196 +7,19 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="/star.svg" type="image/svg+xml"><title>Virtual Christmas Tree</title>
 <style>
-@font-face{font-family:DM;src:url(data:font/woff2;base64,$dm-sans);font-weight:100 900}
-@font-face{font-family:Fraunces;src:url(data:font/woff2;base64,$fraunces);font-weight:100 900}
-:root{--gold:#ffd183;--paper:#fff6e5;--glass:#180e0a85;--line:#fff1cb36;--pad:clamp(18px,4vw,64px);--bottom:max(23px,env(safe-area-inset-bottom),4dvh);color-scheme:dark}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;overflow:hidden;height:100dvh;background:#211109;color:var(--paper);font:500 16px DM,sans-serif;user-select:none;overscroll-behavior:none}
-button,a,input,select,textarea{font:inherit;color:inherit;min-height:46px;border:none;background:none}
-button,a{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0;font-weight:650;transition:background .16s,transform .16s;text-decoration:none}
-button:active,a:active{transform:scale(.96)}
-:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
-h1,h2,p{margin:0}h1,h2,.brand{font:480 32px/1.08 Fraunces,Georgia,serif;letter-spacing:-.045em;text-wrap:balance}
-[hidden],.focused .overview,body:not(.focused) .detail,.making .detail,.making header,.making .overview,body:not(.making) #maker{display:none!important}
-#backdrop,#edge,#dof,#scene,#loading{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#backdrop{overflow:hidden}
+@font-face{font-family:Hanken;src:url(data:font/woff2;base64,$hanken-grotesk);font-weight:100 900;font-display:swap}
+@font-face{font-family:Bricolage;src:url(data:font/woff2;base64,$bricolage-grotesque);font-weight:200 800;font-display:swap}
 ROOM_CSS
-#scene{pointer-events:auto;touch-action:none;cursor:grab}
-#dof{opacity:0;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);mask-image:radial-gradient(ellipse 24vh 28vh at 32.6% 50%,transparent 84%,black 146%);background:#0003}
-#edge{background:linear-gradient(#100704a6,transparent 17%,transparent 75%,#180a05de),radial-gradient(ellipse,transparent 50%,#16070550)}
-.focused #edge{background:linear-gradient(90deg,transparent 34%,#130906c7 76%),linear-gradient(#130807ab,transparent 22%,transparent 78%,#13090785)}
-header,footer,#reader,#label{position:absolute;pointer-events:none}
-header,footer,.row,.brand,.pager{display:flex;align-items:center}
-header{left:var(--pad);right:var(--pad);top:max(17px,env(safe-area-inset-top),3.6dvh);justify-content:space-between;font-size:14px}
-.brand{gap:10px;font-size:clamp(22px,2.1vw,35px);font-weight:540;white-space:nowrap;text-shadow:0 1px 10px #30100b}
-.brand svg{width:1.24em;height:1.4em;color:var(--gold);stroke-width:1.35}
-button,a,form{pointer-events:auto}
-.soft{border-radius:999px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-.icon{height:46px;width:46px;border-radius:100%}
-#home{padding:0 17px 0 11px}
-footer{left:0;right:0;bottom:var(--bottom);flex-direction:column;gap:16px}
-#hint{display:flex;align-items:center;gap:8px;text-shadow:0 1px 6px black;font-size:14px;color:#fff5e5}
-#hint svg{width:23px;color:var(--gold)}
-.row{gap:12px}
-.cta,.pill{border-radius:40px;min-height:53px;padding:0 25px;font-size:16px}
-.cta{background:linear-gradient(160deg,#ffe1a5,#ffca72);color:#361d0f;box-shadow:inset 0 1px #fff6ca,0 6px 30px #260b0836;font-weight:720}
-.pill{background-color:#20130cb8}
-#reader,#maker{width:min(41vw,500px);right:6%;top:50%;transform:translateY(-50%);position:absolute}
-#reader{text-align:left;overflow:hidden;filter:drop-shadow(0 2px 8px #14070142)}
-#pages{position:relative;display:grid}
-article{grid-area:1/1;width:100%;overflow-wrap:anywhere}
-article small{color:var(--gold);display:flex;align-items:center;gap:9px;font-size:16px;font-weight:650;margin:0 0 14px}
-article small:before{content:'✦';font-size:15px}
-h1{font-size:clamp(38px,4.6vw,78px)}
-article p{font-size:clamp(16px,1.4vw,21px);line-height:1.5;margin:18px 0;color:#fff5e6eb;font-weight:420;max-width:39ch;text-wrap:pretty}
-.pager{gap:22px;margin-top:22px}
-.pager button{width:51px;height:51px}
-.pager svg{width:24px;height:24px}
-#counter{font-size:14px;letter-spacing:.08em;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:10px;color:#ffe4b9}
-#counter i{height:1px;background:#ffdb9a55;width:72px}#counter b{display:block;background:var(--gold);height:100%}
-#edit{margin-left:auto;color:var(--gold)}
-#label,#notice{background:#23150eed;color:var(--paper);border-radius:22px;padding:11px 18px;font-size:14px;transform:translate(-50%,-100%)}
-#notice{position:fixed;left:50%;top:14%;width:max-content;max-width:90%;text-align:center;pointer-events:none;z-index:2}
-#maker,dialog{background:linear-gradient(145deg,#322119f5,#170e0afc);border:1px solid var(--line);box-shadow:0 18px 60px #12060047;border-radius:28px;padding:22px;color:inherit;max-height:93dvh;overflow:auto;overscroll-behavior:contain}
-dialog{width:min(92vw,440px);padding:24px;max-height:85dvh}
-dialog::backdrop{background:#0f06036b;backdrop-filter:blur(9px)}
-.head{display:flex;align-items:center;justify-content:space-between}
-.head .icon{margin-right:-9px}
-h2{font-size:27px}#custom{font-size:13px;color:var(--gold)}#makerTitle{font-size:clamp(19px,5vw,26px)}
-input,textarea,select{display:block;width:100%;background:#fff4da0e;border:1px solid var(--line);border-radius:14px;padding:10px 13px;margin:10px 0;user-select:text}
-textarea{resize:vertical;field-sizing:content;max-height:92px}
-input::placeholder,textarea::placeholder{color:#fff5dc95}
-option{color:#251810;background:#fff3de}
-#colors{display:flex;align-items:center;justify-content:space-between;max-width:380px;margin:auto}
-#colors button{width:46px}
-#colors span{width:29px;height:29px;border-radius:50%;background:var(--tint);box-shadow:inset 0 1px 3px #ffffff73}
-#colors [aria-pressed=true] span{outline:2px solid var(--paper);outline-offset:3px}
-#maker .cta,#connect .cta{width:100%;min-height:48px}
-#ai,#check{width:100%;color:var(--gold);font-size:15px}
-#maker .row select{min-width:0;margin:6px 0}
-#shuffle{flex:none}
-#people{overflow:auto;max-height:53dvh}
-#people button{justify-content:space-between;text-align:left;width:100%;padding:14px 4px;border-bottom:1px solid #fff2ca20;gap:16px;overflow-wrap:anywhere}
-#people span{color:#efd7ba;font-weight:430;text-align:right;font-size:14px}
-dialog p,#privacy{font-size:15px;line-height:1.5;color:#e3d4c1;margin:10px 0}
-#privacy{font-size:12px;text-align:center;margin:2px 0 0}
-blockquote{color:var(--gold);font:450 22px/1.32 Fraunces;margin:18px 0}
-#loading{display:grid;place-items:center;background:#20100b;font:500 24px Fraunces;text-align:center}
-@media(hover:hover){button:hover,a:hover{background-color:#ffeedb1f}.cta:hover{filter:brightness(1.08)}}
-@media(max-aspect-ratio:94/100){
-#dof{mask-image:radial-gradient(ellipse 34vw 22dvh at 50% 30%,transparent 82%,black 147%)}
-.focused #edge{background:linear-gradient(#10070499,transparent 18%,transparent 36%,#10090599 56%,#120a07f2 82%)}
-#reader,#maker{top:auto;transform:none;width:100%;right:0;bottom:0}
-#reader{text-align:center;padding-bottom:var(--bottom)}
-#pages{align-items:center;height:clamp(190px,31dvh,340px)}
-article{padding:0 6vw}
-article small{justify-content:center;font-size:15px;margin-bottom:10px}
-article small:after{content:'✦';font-size:15px}
-h1{font-size:clamp(32px,9vw,56px)}
-article p{font-size:clamp(15px,4vw,20px);line-height:1.45;margin:14px auto 0;max-width:34ch;text-wrap:balance}
-.pager{justify-content:center;margin-top:1dvh;gap:9vw}
-#edit{position:absolute;right:5%;bottom:calc(var(--bottom) + 2px);font-size:14px}
-#maker{border-radius:26px 26px 0 0;padding:12px 20px max(env(safe-area-inset-bottom),14px);max-height:60dvh}
-.making #dof{mask-image:radial-gradient(ellipse 36vw 19dvh at 50% 24%,transparent 80%,black 142%)}
-.making #edge{background:linear-gradient(transparent 25%,#140703cf 60%)}
-}
-@media(max-width:600px){
-header{top:max(14px,env(safe-area-inset-top),2.2dvh)}
-footer{gap:12px;bottom:max(16px,env(safe-area-inset-bottom),2.7dvh)}
-footer .row{width:100%;padding:0 var(--pad);gap:10px;justify-content:center}
-footer .cta,footer .pill{font-size:15px;padding:0 4vw;gap:7px;min-height:51px;flex:auto}
-#hint{font-size:13px} .brand{gap:6px}
-}
-@media(max-height:735px){
-footer{gap:5px}#hint{font-size:12px}
-#pages{height:32dvh}article p{font-size:14px;margin-top:8px}article small{margin-bottom:5px;font-size:13px}
-h1{font-size:29px}.pager{margin-top:8px}.pager button{width:46px;height:46px}#maker{padding:7px 16px 10px}#maker input,#maker textarea{margin:5px 0}
-}
-@media(max-height:595px) and (orientation:portrait){#hint{display:none}#pages{height:36dvh}h1{font-size:24px}article p{font-size:13px}}
-@media(max-width:365px){.brand{font-size:19px}footer .cta,footer .pill{font-size:14px;padding:0 8px}.pager{gap:16px}#counter i{width:44px}}
-@media(max-height:530px) and (orientation:landscape){#hint{display:none}header{top:6px}#reader{top:57%}#maker{width:48%;right:2%}h1{font-size:25px}.pager{margin-top:6px}article p{font-size:13px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-html{overflow:hidden}body{position:fixed;inset:0}
-@media(max-aspect-ratio:94/100){
-#reader{padding-bottom:calc(var(--bottom) + 1.5dvh)}
-#dof{mask-image:radial-gradient(ellipse 34vw 22dvh at 50% 34%,transparent 82%,black 147%)}
-#edit{position:static;margin:0}
-.pager:has(#edit:not([hidden])){gap:5vw}
-}
-@media(min-aspect-ratio:95/100){
-footer{left:auto;right:var(--pad);align-items:center;gap:9px}
-footer .cta,footer .pill{font-size:15px;padding:0 18px}
-#hint{font-size:13px}
-}
-@media(min-aspect-ratio:95/100) and (max-width:1180px){footer{right:18px}footer .row{gap:6px;padding:0}footer .cta,footer .pill{padding:0 15px;font-size:14px;min-height:46px}}
-@media(max-height:735px) and (orientation:portrait){#reader{padding-bottom:var(--bottom)}}
-footer .row{gap:9px}
-footer .row>*{flex:none;white-space:nowrap}
-#maker #ai,#latest{vertical-align:middle}
-footer .icon{width:51px;height:51px}
-#check,#manual,#latest{width:100%;font-size:14px}
-#latest,#manual{color:#e7d3b7}
-#maker #ai,#latest{width:50%;display:inline-flex;font-size:14px}
-#maker #ai{width:54%;font-size:13px}#latest{width:44%;font-size:13px}
-#waiting{display:flex;align-items:center;gap:12px;padding:14px 0 22px;color:var(--gold);font-size:15px}
-#waiting svg{animation:glimmer 1.8s ease-in-out infinite}
-@keyframes glimmer{50%{opacity:.5;transform:scale(.75)}}
-summary{cursor:pointer;font-size:14px;padding:13px 0}
-details{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-#fallback{width:100%;margin:0 0 16px;font-size:15px}
-#connect strong{color:var(--paper)}
-@media(max-width:600px){
-footer .row{gap:7px;padding:0 10px}
-footer .row .cta{padding:0 14px;gap:6px;font-size:15px}
-footer .row .pill{padding:0 12px;gap:6px;font-size:14px}
-#connect{margin:auto auto 0;width:100%;max-width:100%;border-radius:26px 26px 0 0;padding:14px 22px max(15px,env(safe-area-inset-bottom))}
-}
-@media(max-width:410px){#browse svg{display:none}}
-@media(max-width:384px){
-footer .row .cta{padding:0 10px;font-size:14px}
-footer .row .pill{padding:0 10px}#browse svg{display:none}
-footer .icon{width:46px;height:46px}
-}
-@media(max-width:340px){#create svg{display:none}#maker #ai,#latest{font-size:12px}}
-@media(max-height:705px){#maker #ai,#latest{width:100%}#maker{max-height:64dvh}}
-.brand small{display:block;margin-top:7px;letter-spacing:0;font:500 clamp(12px,1vw,15px)/1.2 DM;color:#ffe3b5}
-#maker #ai:has(+ #latest[hidden]){width:100%}
-@media(max-width:550px){.brand{font-size:clamp(16px,5.15vw,24px)}.brand small{display:none}}
-@media(max-width:365px){header{left:10px;right:10px}.brand{font-size:5vw}.brand svg{display:none}}
-@media(max-height:560px){.brand small{display:none}}
-#remove{display:flex;margin:auto;color:#ffcaa7;font-size:14px}
-#privacy{font-size:13px;margin:8px 0 12px;color:#ffe2aa;text-wrap:balance}
-#hang:disabled{opacity:.65}
-#notice{overflow-wrap:anywhere}
-#confirmRemove .row{justify-content:center}
-#confirmRemove button{padding:0 17px}
-@media(max-height:720px) and (orientation:portrait){#maker{max-height:64dvh}#maker #ai{width:53%}#latest{width:44%}}
-#styleGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 9px}
-#styleGrid select{margin:0;padding:4px;font-size:14px}
-#studio,#styleChoices summary{font-size:14px;color:var(--gold);width:100%;text-align:center}
-#styleChoices[open] summary{padding:8px}
-#studio{min-height:44px}
-#maker textarea{max-height:74px}
-@media(max-width:410px){#styleGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-#hint{display:flex;max-width:94vw;justify-content:center;text-align:center;line-height:1.35;font-size:clamp(12px,1.7dvh,15px)}
-#count{font-weight:600;color:var(--paper);text-shadow:0 1px 8px #190700}
-#arrival{position:fixed;top:max(74px,10dvh);left:50%;transform:translateX(-50%);z-index:2;max-width:93vw;white-space:nowrap;background:#26140ff2;border:1px solid #ffdb9644;border-radius:28px;font-size:14px;box-shadow:0 8px 30px #16070045;padding:9px 16px;animation:warm .42s ease-out}
-#arrivalText{min-width:0;overflow:hidden;text-overflow:ellipsis}
-#arrival span:last-child{color:var(--gold)}
-@keyframes warm{from{opacity:0;translate:0 -10px}}
-@media(prefers-reduced-motion:reduce){#arrival{animation:none}}
-@media(max-width:430px){#hint{font-size:13px}#counter{gap:7px}#counter i{width:46px}.pager:has(#edit:not([hidden])){gap:12px}}
-#artDetails{text-align:center;font-size:13px;color:var(--gold);margin-top:5px}
-#spin{display:block;width:100%;height:30px;margin:0;padding:0;accent-color:#ffce81;touch-action:pan-y}
-#download{color:var(--gold);font-size:14px}
-#copyBrief{width:100%;margin-bottom:10px}
+INTERFACE_CSS
 </style>
 <body>
 <svg style="display:none" aria-hidden="true"><defs>
 <path id="arrow" d="M3 12h18m-7-7 7 7-7 7"/>
 <path id="x" d="m6 6 12 12M6 18 18 6"/>
 <path id="spark" d="M10 3Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 3M19 2v6m-3-3h6"/>
+<path id="out" d="M6 18 18 6M7 6h11v11"/>
+<path id="pen" d="m4 16-1 5 5-1 13-13a2.83 2.83 0 0 0-4-4L4 16zm10-10 4 4"/>
+<g id="ornament"><rect x="9" y="4" width="6" height="5" rx="1" fill="#b78331" stroke="none"/><circle cx="12" cy="3.2" r="2" stroke="#a67424"/><circle cx="12" cy="14.3" r="8.7" fill="#b32a28" stroke="none"/><circle cx="11.55" cy="13.6" r="7.85" fill="#df4937" stroke="none"/><path d="M12 7.5Q12 14 18 14 12 14 12 21 12 14 6 14 12 14 12 7.5" fill="#fff5cd" stroke="none"/><path d="m6.6 10.8 1.35-1.45" stroke="#ffbea5"/></g>
 </defs></svg>
 <div style="position:absolute;inset:0;overflow:hidden"><div id="backdrop"><div id="room" aria-hidden="true">
  <picture>
@@ -205,65 +28,65 @@ footer .icon{width:46px;height:46px}
  </picture>
  <div class="ambience">
   <div id="snow"></div>
-  <div class="light" id="hearth"></div>
-  <div class="light" id="reflection"></div>
-  <div class="light" id="lantern"></div>
-  <div id="fire"><i></i><i></i><i></i></div>
  </div>
 </div></div></div>
 <canvas id="scene" aria-label="Christmas tree. Drag to rotate. Tap an ornament or use the arrow keys to explore."></canvas>
 <div id="dof"></div><div id="edge"></div>
 <header>
-<div class="brand overview"><svg viewBox="0 0 30 36"><path d="M12 11V7h6v4M15 7C7.5 0 22.5 0 15 7Z"/><circle cx="15" cy="22" r="11.5"/><path fill="currentColor" stroke="none" d="M15 12q1.3 9 9 10-7.7 1-9 10-1.3-9-9-10 7.7-1 9-10"/></svg><span>Virtual Christmas Tree<small>One tree. A little piece of everyone.</small></span></div>
-<button id="home" class="soft detail"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>Full tree</button>
+<div class="brand overview"><img src="$star" width="46" height="53" alt=""><span>Virtual Christmas Tree<small>One tree. A little piece of everyone.</small></span></div>
+<button id="home" class="soft detail"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>Back to tree</button>
 <button hidden id="find" aria-label="Find an ornament" class="icon soft"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></button>
 </header>
 <footer class="overview">
-<div id="hint"><span id="count" role="status" aria-live="polite">Lighting the tree…</span></div>
-<div class="row"><button class="pill soft" id="browse" hidden>Browse<svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button>
-<a class="cta" id="create" target="_blank" rel="noopener noreferrer" aria-description="Opens ChatGPT Work with your ornament request"><svg viewBox="0 0 24 24"><use href="#spark"/></svg>Create my ornament</a>
-<button id="add" class="soft icon" aria-label="Design by hand" title="Design by hand"><svg viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L20 8a2.83 2.83 0 0 0-4-4L4 16zm10-10 4 4M4 16l4 4"/></svg></button></div>
+<div id="hint" role="status" aria-live="polite">Lighting the tree…</div>
+<div class="row dock" role="group" aria-label="Ornament actions">
+<button id="browse" hidden><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Browse<small id="count" aria-live="polite"></small></span></button>
+<div class="create-set">
+<a class="cta" id="create" target="_blank" rel="noopener noreferrer" aria-description="Opens ChatGPT Work with your ornament request"><svg viewBox="0 0 24 24"><use href="#ornament"/></svg>Create my ornament</a>
+<button id="add" aria-label="Design by hand" title="Design by hand"><svg viewBox="0 0 24 24"><use href="#pen"/></svg></button>
+</div></div>
 </footer>
 <section id="reader" class="detail" aria-label="Ornament stories">
 <div id="pages" aria-live="polite"></div>
 <div class="pager"><button class="icon soft" id="prev" aria-label="Previous ornament"><svg viewBox="0 0 24 24" style="transform:rotate(180deg)"><use href="#arrow"/></svg></button><div id="counter"><span id="number"></span><i><b id="meter"></b></i><span id="total"></span></div><button class="icon soft" id="next" aria-label="Next ornament"><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button><button id="edit" hidden>Edit</button></div>
 </section>
 <form id="maker">
-<div class="head"><h2 id="makerTitle">Make yours</h2><button type="button" hidden id="download" aria-label="Download 3D model as GLB">Save 3D ↓</button><button type="button" id="custom" hidden>Use preset</button><button type="button" class="icon" id="cancel" aria-label="Cancel design"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button></div>
+<div class="head"><h2 id="makerTitle">Make yours</h2><button type="button" hidden id="download" aria-label="Download 3D model as GLB"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>Save 3D</button><button type="button" id="custom" hidden>Use preset</button><button type="button" class="icon" id="cancel" aria-label="Cancel design"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button></div>
+<div id="fields">
 <div id="artDetails" hidden></div><input id="spin" type="range" min="-180" max="180" value="0" aria-label="Rotate sculpture" hidden>
-<div id="presets"  class="row"><select aria-label="Ornament" id="shape"></select><button type="button" class="icon soft" id="shuffle" aria-label="Surprise me"><svg viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/></svg></button></div>
+<div id="presets" class="row"><select aria-label="Ornament" id="shape"></select><button type="button" class="icon soft" id="shuffle" aria-label="Surprise me"><svg viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/></svg></button></div>
 <div id="colors"></div>
 <details id="styleChoices" hidden><summary>Customize figurine</summary><div id="styleGrid"></div></details>
 <button type="button" id="studio">Build a figurine</button>
 <input id="name" maxlength="22" placeholder="Public nickname" autocomplete="off" aria-label="Public nickname" required>
 <input id="designTitle" maxlength="24" placeholder="Ornament title" aria-label="Ornament title" hidden>
 <textarea rows="1" id="story" maxlength="116" placeholder="What makes it yours? (optional)" aria-label="Your story"></textarea>
-<p id="privacy">Your name, story and model will be public. Use this browser to edit or remove them.</p>
+</div>
+<p id="privacy">Your name, story and ornament will be public. Use this browser to edit or remove them.</p>
 <button class="cta" id="hang">Hang on public tree</button>
-<a id="ai" target="_blank" rel="noopener noreferrer">Design with ChatGPT ↗</a>
-<button type="button" id="latest">Open latest draft</button>
-<button type="button" id="remove" hidden>Remove my ornament</button>
+<div class="extras"><a id="ai" target="_blank" rel="noopener noreferrer">Use ChatGPT <svg viewBox="0 0 24 24"><use href="#out"/></svg></a>
+<button type="button" id="latest">Latest draft</button>
+<button type="button" id="remove" hidden>Remove</button></div>
 </form>
-<dialog id="confirmRemove"><h2>Remove your ornament?</h2><p>It will disappear for everyone and the spot will open up.</p><div class="row"><button data-close class="soft pill">Keep it</button><button class="cta" id="acceptRemove">Remove</button></div></dialog>
-<dialog id="library"><div class="head"><h2>Find an ornament</h2><button class="icon" data-close aria-label="Close search"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button></div><input id="search" type="search" aria-label="Search" placeholder="Search names or ornaments"><div id="people"></div></dialog>
-<dialog id="broken"><h2>Incomplete preview</h2><p>This link is missing part of the 3D drawing. Ask ChatGPT to resend the whole link, or start a fresh design.</p><a id="repair" class="cta" target="_blank" rel="noopener noreferrer">Try again with ChatGPT</a><button data-close class="soft pill">Close</button></dialog>
+<dialog id="confirmRemove" aria-labelledby="removeTitle"><h2 id="removeTitle">Remove your ornament?</h2><p>It will disappear for everyone and the spot will open up.</p><div class="row"><button data-close class="soft pill">Keep it</button><button class="cta" id="acceptRemove">Remove</button></div></dialog>
+<dialog id="library" aria-labelledby="findTitle"><div class="head"><h2 id="findTitle">Find an ornament</h2><button class="icon" data-close aria-label="Close search"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button></div><div class="query"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input id="search" type="search" aria-label="Search" placeholder="Search names or ornaments"></div><div id="people"></div></dialog>
+<dialog id="broken" aria-labelledby="brokenTitle"><h2 id="brokenTitle">Incomplete preview</h2><p>This link is missing part of the 3D drawing. Ask ChatGPT to resend the whole link, or start a fresh design.</p><a id="repair" class="cta" target="_blank" rel="noopener noreferrer">Try again with ChatGPT</a><button data-close class="soft pill">Close</button></dialog>
 <dialog id="connect" aria-labelledby="waitingTitle">
-<div class="head"><h2 id="waitingTitle">Made for you</h2><button data-close class="icon" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button></div>
-<p>Sign in to <strong>ChatGPT Work</strong> and choose GPT‑6.3 Astra if available. Send the request and tap <strong>Preview my ornament</strong> in its reply to open your 3D design.</p>
-<p>The preview link contains your design and caption. Anyone with the link can see them. Only hang it if you want it on the public tree.</p>
-<a id="retry" class="cta" target="_blank" rel="noopener noreferrer">Reopen ChatGPT Work ↗</a>
-<details><summary>Did the prompt disappear?</summary>
-<p>After signing in, reopen ChatGPT above. If the box is still empty, copy the request into Work and send it.</p>
-<button id="copyBrief" type="button" class="soft">Copy design request</button>
+<button data-close class="icon dismiss" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button>
+<img class="festoon" alt="" src="$baubles" width="166" height="90">
+<h2 id="waitingTitle" tabindex="-1" autofocus>Make it yours</h2>
+<p>In ChatGPT Work, choose GPT‑6.3 Astra if available and send the request. Tap <strong>Preview my ornament</strong> in the reply to return here.</p>
+<a id="retry" class="cta" target="_blank" rel="noopener noreferrer">Reopen ChatGPT Work <svg viewBox="0 0 24 24"><use href="#out"/></svg></a>
+<button id="manual" class="soft"><svg viewBox="0 0 24 24"><use href="#pen"/></svg>Design by hand</button>
+<details><summary>Need help with ChatGPT?</summary>
+<p>If the request is missing, copy it into Work. For a different design, try another idea.</p>
+<div class="row"><button id="copyBrief" type="button" class="soft">Copy request</button>
+<a id="fallback" class="soft" target="_blank" rel="noopener noreferrer">New idea <svg viewBox="0 0 24 24"><use href="#out"/></svg></a></div>
 <textarea id="brief" readonly hidden aria-label="Design request"></textarea>
 </details>
-<details><summary>Want another idea?</summary>
-<p>Let ChatGPT surprise you with a new sculpture.</p>
-<a id="fallback" class="soft" target="_blank" rel="noopener noreferrer">Surprise me ↗</a>
-</details>
-<button id="manual">Design by hand</button>
+<p class="note">Anyone with your preview link can see the design and caption. You choose whether to hang it on the public tree.</p>
 </dialog>
-<button id="arrival" hidden aria-live="polite"><span id="arrivalText"></span><span>View ↗</span></button>
+<button id="arrival" hidden aria-live="polite"><span id="arrivalText"></span><span>View <svg viewBox="0 0 24 24"><use href="#arrow"/></svg></span></button>
 <div id="notice"  role="status" hidden></div>
 <div id="label" hidden></div><div id="loading">Lighting the tree…</div>
 <script>TREE_JS</script>
