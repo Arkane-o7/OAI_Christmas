@@ -8,7 +8,8 @@ import {demoRows} from './demo-data.mjs'
 const count=(n,cap)=>Math.min(cap,Math.max(0,parseInt(n,10)||0))
 const n=count(process.argv[2],capacity),g=count(process.argv[3],48)
 const key=randomBytes(32).toString('hex')
-let rows=demoRows(n,g)
+// A normal launch has no participants. Only explicit demo counts populate it.
+let rows=n||g?demoRows(n,g):[]
 let etag='1'
 const store={read:async()=>({rows,etag}),write:async(next,old)=>{if(old!==etag)return false;rows=next;etag=String(Number(etag)+1);return true}}
 const handler=createHandler({store,coordinatorKey:key,local:true})

@@ -584,10 +584,8 @@ function buildBody(it){
  personalized(obj,it.design)
  if(it.gift||it.bare){compact(body);return body}
  const top=new T.Box3().setFromObject(obj,true).max.y
- rod(body,gold,[0,0,-.06],[0,top,-.06],.014)
  cyl(body,gold,0,top-.012,0,.068,.112,.096)
  ring(body,gold,0,top+.083,0,.069,.016)
- cord(body,gold,[[0,top+.15,0],[0,top+.31,-.022],[0,top+.39,-.4],[0,top+.58,-1.02]],.012,10)
  compact(body)
  return body
 }
@@ -667,7 +665,6 @@ const baubles=[],batches=[]
 const template=new T.Group()
 const glass=base(0xb80e20,.4,.22),pearl=base(0xf4e0bc,.4,.22)
 const cap=cyl(template,gold,0,0,0,.052,.066)
-const hanger=rod(template,gold,[0,.03,0],[0,.32,-.42],.01)
 const emblem=star(template,cream,0,0,0,.048)
 function stamp(part,material=part.material){
  const batch=new T.InstancedMesh(part.geometry,material,33)
@@ -684,7 +681,7 @@ function stamp(part,material=part.material){
 const redBall=stamp(mesh(template,sphere,glass))
 const goldBall=stamp(mesh(template,sphere,gold))
 const pearlBall=stamp(mesh(template,sphere,pearl))
-const capAt=stamp(cap),hangAt=stamp(hanger),starAt=stamp(emblem),goldStarAt=stamp(emblem,gold)
+const capAt=stamp(cap),starAt=stamp(emblem),goldStarAt=stamp(emblem,gold)
 for(let i=0;i<33;i++){
  const a=i*2.4+.03,y=1.16+((i*4)%11)*.487+.11*sin(i*5),r=radius(y)+.191
  const sub=new T.Object3D()
@@ -695,7 +692,6 @@ for(let i=0;i<33;i++){
  const glassAt=i%4===1?goldBall:i%3?redBall:pearlBall
  glassAt(sub,0,0,rad)
  capAt(sub,rad,0)
- hangAt(sub,rad+.175,-.21)
  const mark=i%3?starAt:goldStarAt
  mark(sub,0,rad-.005)
  baubles.push(sub)
@@ -717,7 +713,10 @@ for(let j=0;j<9;j++){
  compact(bow);baubles.push(bow)
 }
 function spaceBaubles(){
- for(const b of baubles)b.visible=!items.some(it=>Math.hypot(it.x-b.position.x,it.z-b.position.z,it.h-b.position.y)<modelSize(items.length)*.69+.25)
+ // Leave room above the cap, including when a bauble sits just behind it.
+ const size=modelSize(previousCount)
+ for(const b of baubles)b.visible=!items.some(it=>!it.gift&&
+  Math.hypot(it.x-b.position.x,it.z-b.position.z,it.h+size*.1-b.position.y)<size*.8+.25)
  for(const {batch,poses} of batches){
   batch.count=0
   for(const {bauble,matrix} of poses)if(bauble.visible)batch.setMatrixAt(batch.count++,matrix)
@@ -835,13 +834,13 @@ const wrap=a=>Math.atan2(sin(a),cos(a)),extent=2*Math.tan(camera.fov*PI/360)
 const index=i=>(i%items.length+items.length)%items.length
 const pageWidth=()=>portrait?width:$('reader').offsetWidth
 function fitTree(){
- const density=clamp((scale-.75)/.265)
  const tight=height<650
  let center=gifts.length?(portrait?.235:tight?.218:.247):.273
  if(portrait&&height<705)center-=(705-height)*.00029
  if(!portrait&&height<500)center-=.055
- const span=portrait?max(12.95+density*1.88,(6.29+density*1.65)*height/width):
-  max(tight?11.55:9.94,8*height/width)+density*2.64
+ // Keep the room framing fixed as the tree grows. Back away only for
+ // clearance at the sides or below the header.
+ const span=portrait?max(13.17,6.55*height/width):12.36
  const clearance=portrait?min(.25,(width<380?89:107)/height):.051
  const h=max(span,scale*9.02/(.5+center-clearance))
  homeDist=h/extent
@@ -1266,6 +1265,9 @@ function burst(t,it){
   m.scale.setScalar(Math.sin(PI*Math.sqrt(u)))
  }
 }
+function pageOfGift(slot){
+ return Math.floor(gifts.findIndex(gift=>gift.slot===slot)/giftLimit())
+}
 function drawPresents(){
  const limit=giftLimit(),pages=Math.ceil(gifts.length/limit)
  const active=selected>=0?currentItem():null
@@ -1276,7 +1278,7 @@ function drawPresents(){
  if(entering&&time<1)animating=true
  $('reader').classList.toggle('opening',!!entering&&time<.24)
  confetti.visible=false
- if(focus)giftPage=Math.floor(gifts.findIndex(r=>r.slot===focus.slot)/limit)
+ if(focus)giftPage=pageOfGift(focus.slot)
  giftPage=clamp(giftPage,0,max(0,pages-1))
  const start=giftPage*limit,count=min(limit,gifts.length-start)
  // Pixel spacing has a floor for a name and a ceiling for the size of the rug.
@@ -1399,8 +1401,8 @@ function refresh(){
  $('hint').textContent=offline?'Reconnecting to the tree…':!received?'Lighting the tree…':n?'':'Be the first to hang an ornament'
  $('hint').hidden=!!(received&&n&&!offline)
  $('count').textContent=n+(n===1?' ornament':' ornaments')+(gifts.length?' · '+gifts.length+(gifts.length===1?' gift':' gifts'):'')
- $('mobileCount').textContent=amount?$('count').textContent:''
- $('browse').hidden=$('find').hidden=!amount
+ $('mobileCount').textContent=received?$('count').textContent:''
+ $('browse').hidden=$('find').hidden=!received
  $('coordinatorBar').hidden=!coordinator
  $('coordinate').querySelector('span').textContent=myGift!==null?'My present':'Leave a present'
  $('counter').hidden=$('prev').hidden=$('next').hidden=amount<2
@@ -1418,7 +1420,7 @@ function announce(arrivals){
  newest=front
  const t=performance.now()
  const turn=wrap(-front.a-rot)
- if(front.gift)giftPage=Math.floor(gifts.findIndex(row=>row.slot===front.slot)/giftLimit())
+ if(front.gift)giftPage=pageOfGift(front.slot)
  const canTurn=!front.gift&&!reduced&&selected<0&&!grab&&!pose&&!document.querySelector('dialog[open]')&&abs(velocity)<.02&&t-lastInteraction>2600&&abs(turn)>1.06
  if(canTurn)turning={start:t,from:rot,turn}
  // A large catch-up after a suspended tab should not mount hundreds of full meshes.
@@ -1436,6 +1438,8 @@ function showCommunity(data){
  if(!Array.isArray(rows)||rows.some(r=>!valid(r.design)||!Number.isInteger(r.slot)||r.slot<0||r.slot>=capacity))throw Error('Invalid tree')
  const presents=data.gifts||[]
  if(!Array.isArray(presents)||presents.some(r=>!valid(r.design)||!Number.isInteger(r.slot)||r.slot<capacity||r.slot>=capacity+48))throw Error('Invalid presents')
+ // Match the slot order in arrange(), including after a gift slot is reused.
+ presents.sort((a,b)=>a.slot-b.slot)
  const wasReady=received,active=items[selected]?.uid
  const unlocked=editing&&giftMode&&!coordinator&&data.coordinator===true
  const changed=presents.length!==gifts.length||presents.some((r,i)=>r.revision!==gifts[i]?.revision)||rows.length!==shared.length||rows.some((r,i)=>r.revision!==shared[i]?.revision)
@@ -1445,8 +1449,13 @@ function showCommunity(data){
  mine=owned?.design??legacy
  version=data.version||0;pulse=data.pulse||null
  if(unlocked){showPass=false;$('inviteDialog').close();notify('Gift pass unlocked. Your draft is ready.')}
- if(gettingOwner||unlocked){previous=recordAt(ownSlot())?.revision??null;gettingOwner=false
+ if(gettingOwner||unlocked){
+  // undefined means we haven't seen an authorized snapshot. null means a new
+  // contribution. A renewed pass must never rebase an existing draft.
+  if(previous===undefined&&(!giftMode||coordinator))previous=recordAt(ownSlot())?.revision??null
+  gettingOwner=false
   if(editing&&!$('name').value)$('name').value=ownDesign()?.name||''
+  rememberDraft()
  }
  received=true;offline=false
  refresh()
@@ -1513,8 +1522,8 @@ async function startEditor(data){
  // A linked design is local. Never wait for the community API to paint it.
  if(data&&!editing){
   draftSlot=0
-  previous=recordAt(ownSlot())?.revision??null
   gettingOwner=!received||offline
+  previous=gettingOwner||(giftMode&&!coordinator)?undefined:recordAt(ownSlot())?.revision??null
   compose(data)
   if(gettingOwner)sync()
   return
@@ -1524,10 +1533,11 @@ async function startEditor(data){
  if(editing){compose(data??ownDesign());return}
 
  draftSlot=0
- previous=recordAt(ownSlot())?.revision??null
+ previous=giftMode&&!coordinator?undefined:recordAt(ownSlot())?.revision??null
  compose(data??ownDesign())
 }
 function closePreview(){
+ try{sessionStorage.removeItem(draftKey)}catch{}
  editing=null;document.body.classList.remove('making')
  if(paused){
   items.forEach(releaseModel)
@@ -1558,7 +1568,7 @@ async function save(action){
   showCommunity(result)
   if(giftMode&&action==='POST'){
    const it=items.find(o=>o.slot===myGift)
-   giftPage=Math.floor(gifts.findIndex(r=>r.slot===myGift)/giftLimit())
+   giftPage=pageOfGift(myGift)
    navigate(-1)
    if(it&&!reduced)it.arrival=performance.now()+420
   }else visit(ownSlot())
@@ -1589,6 +1599,7 @@ palette.forEach((c,i)=>{
  $('colors').append(button)
 })
 function preview(){
+ rememberDraft()
  for(let [i,button] of [...$('colors').children].entries())button.setAttribute('aria-pressed',String(palette[i]===editing.tint))
  if(!paused){
   paused=items.splice(0)
@@ -1749,8 +1760,34 @@ function decodePreview(token){
  return token.startsWith('/make/')?readStudio(token):parseGift(token,kinds,palette)
 }
 function latest(){return decodePreview(sessionStorageSafe(previewKey())||'')}
+// Keep one unsent draft in this tab. Never store the pass, invite field or
+// coordinator URL. A fresh visit or a different keepsake opens normally.
+const draftKey='virtualChristmasTree.unsent.v1'
+function rememberDraft(){
+ if(!editing)return
+ const design={...editing,name:$('name').value,story:$('story').value}
+ if(!$('designTitle').hidden)design.title=$('designTitle').value
+ sessionStorageSafe(draftKey,JSON.stringify({giftMode,previous,design}))
+ if(!history.state?.editingTree)history.replaceState({editingTree:true},'')
+}
+$('fields').addEventListener('input',rememberDraft)
+function restoreDraft(){
+ if(!history.state?.editingTree||firstInvite!==null)return false
+ let draft
+ try{draft=JSON.parse(sessionStorageSafe(draftKey))}catch{return false}
+ const d=draft?.design
+ if(!d||typeof draft.giftMode!=='boolean'||typeof d.name!=='string'||typeof d.title!=='string'||typeof d.story!=='string'||
+  d.name.length>22||d.title.length>24||d.story.length>116||!valid({...d,name:'Draft',title:'Draft',story:''}))return false
+ mode(draft.giftMode)
+ previous=draft.previous
+ gettingOwner=true
+ draftSlot=0
+ compose(d)
+ stopLoading()
+ return true
+}
 function clearPreviewUrl(){
- if(/^\/(present|art|make)\//.test(location.pathname)||/^#(gift|pair|keepsake)=/.test(location.hash))history.replaceState(null,'','/')
+ if(history.state?.editingTree||/^\/(present|art|make)\//.test(location.pathname)||/^#(gift|pair|keepsake)=/.test(location.hash))history.replaceState(null,'','/')
 }
 $('latest').onclick=()=>{const d=latest();if(d)startEditor(d)}
 function askForInvite(message=''){
@@ -1839,4 +1876,5 @@ if(bg.complete)reflect()
 mode(false)
 refresh();resize()
 setTimeout(stopLoading,2100)
-openGift().finally(visibility)
+if(restoreDraft())visibility()
+else openGift().finally(visibility)

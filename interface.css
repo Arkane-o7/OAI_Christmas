@@ -77,7 +77,7 @@ header{left:var(--pad);right:var(--pad);top:max(19px,env(safe-area-inset-top),3.
 #reveal{display:none;position:fixed;right:14px;top:14px;opacity:0}
 .quiet :is(.overview,#arrival,#notice,header){display:none!important}
 .quiet #reveal{display:flex}
-.quiet #reveal:is(:focus-visible,:hover){opacity:1;background:#32192a}
+.quiet #reveal:focus-visible{opacity:1;background:#32192a}
 #coordinatorBar{position:absolute;top:calc(max(19px,env(safe-area-inset-top),3.7dvh) + 64px);right:var(--pad)}
 #coordinate{background:var(--ice);color:var(--ink);padding:0 16px;box-shadow:0 3px 0 #826377;border-radius:8px}
 footer{bottom:var(--bottom);left:50%;transform:translateX(-50%);flex-direction:column;gap:10px;width:max-content;max-width:calc(100% - 24px)}
