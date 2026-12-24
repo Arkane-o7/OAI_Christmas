@@ -112,3 +112,41 @@ for(const n of [1,2,39,40,41,80,127,300,600]){
 const sparse=route([seats[599],seats[401],seats[9]])
 assert.deepEqual(sparse.map(s=>s.slot).sort((a,b)=>a-b),[9,401,599])
 console.log('One continuous camera route, stable branch positions and growth through 600 contributions passed')
+
+import {presentRequest,invitationToken} from './gift.mjs'
+import {randomBytes} from 'node:crypto'
+const passKey=randomBytes(32).toString('hex')
+const siteOrigin='https://tree.example'
+const privateURL=siteOrigin+'/#coordinator='+passKey
+assert.equal(invitationToken(' '+privateURL+' ',siteOrigin),passKey)
+for(const wrong of [passKey,privateURL.slice(0,-1),privateURL+'abc',privateURL.replace('#','?'),
+ privateURL.replace('tree.example','other.example'),privateURL.replace('https:','http:'),
+ privateURL.replace('tree.example','user@tree.example'),privateURL.replace('/#','/present/#'),
+ privateURL.replace('coordinator','keepsake')])assert.equal(invitationToken(wrong,siteOrigin),null)
+const presentPrompt=presentRequest('https://example.org',k)
+assert.ok(presentPrompt.includes('https://example.org/present/art/'))
+assert.ok(presentPrompt.includes('Preview my present'))
+assert.ok(!presentPrompt.includes('#coordinator='))
+assert.ok(!requestFor('https://example.org',k).includes('/present/'))
+console.log('Separate public and coordinator ChatGPT return URLs passed')
+
+import {edgeScale} from './miniatures.mjs'
+import {demoRows} from './demo-data.mjs'
+
+// Sweep a full revolution at one-degree intervals. The old visibility cutoff
+// could drop an entire ornament at the edge between two adjacent samples.
+const sampleTree=demoRows(50,4)
+assert.equal(sampleTree.filter(r=>r.kind==='ornament').length,50)
+assert.equal(sampleTree.filter(r=>r.kind==='gift').length,4)
+assert.equal(new Set(sampleTree.map(r=>r.id)).size,54)
+assert.equal(new Set(sampleTree.map(r=>r.design.name)).size,54)
+for(const row of sampleTree)assert.ok(clean(row.design))
+for(const {a} of seats.slice(0,50)){
+ const sizes=Array.from({length:361},(_,i)=>edgeScale(Math.cos(a+i*Math.PI/180)))
+ assert.equal(Math.max(...sizes),1)
+ assert.equal(Math.min(...sizes),0)
+ assert.ok(Math.abs(sizes[0]-sizes[360])<1e-10)
+ for(let i=1;i<sizes.length;i++)assert.ok(Math.abs(sizes[i]-sizes[i-1])<.028)
+}
+assert.ok(edgeScale(0)>.5)
+console.log('50 valid ornaments and four named gifts, full rotation and smooth edge transitions passed')

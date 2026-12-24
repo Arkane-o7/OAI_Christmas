@@ -1,10 +1,14 @@
 import * as T from 'three'
 import {capacity} from './lib/tree-state.mjs'
 
+// A hard front/back cut makes models blink at the widest point of the tree.
+// Use the same smooth roll-off for solid meshes, the atlas and hit testing.
+export const edgeScale=front=>T.MathUtils.smoothstep(front,-.53,.46)
+
 // Distant ornaments are portraits of the same meshes, baked a few at a time.
 // One texture and one draw call keep the whole community visible on phones.
 export function miniatures(renderer,scene,parent){
- const side=Math.ceil(Math.sqrt(capacity)),cell=64,dim=cell*side
+ const side=Math.ceil(Math.sqrt(capacity)),cell=80,dim=cell*side
  const buffer=new T.WebGLRenderTarget(dim,dim,{minFilter:T.LinearFilter,magFilter:T.LinearFilter})
  const stage=new T.Scene(),camera=new T.OrthographicCamera(-.78,.78,1.05,-.51,.01,8)
  camera.position.z=4
@@ -33,12 +37,15 @@ export function miniatures(renderer,scene,parent){
   body.removeFromParent()
   it.tile=[(x+.5)/dim,(y+.5)/dim,(x+cell-.5)/dim,(y+cell-.5)/dim]
  }
- function add(it,rotation){
+ function add(it,rotation,size=it.size,lean=0){
   const [u,v,U,V]=it.tile,i=count*4
-  const r=.78*it.size,dx=Math.cos(rotation)*r,dz=Math.sin(rotation)*r
-  const lo=it.h-.51*it.size,hi=it.h+1.05*it.size
-  positions.setXYZ(i,it.x-dx,lo,it.z-dz);positions.setXYZ(i+1,it.x+dx,lo,it.z+dz)
-  positions.setXYZ(i+2,it.x+dx,hi,it.z+dz);positions.setXYZ(i+3,it.x-dx,hi,it.z-dz)
+  const ax=Math.cos(rotation)*size,az=Math.sin(rotation)*size
+  const c=Math.cos(lean),s=Math.sin(lean)
+  function vertex(j,x,y){
+   const d=x*c-y*s
+   positions.setXYZ(i+j,it.x+ax*d,it.h+(y*c+x*s)*size,it.z+az*d)
+  }
+  vertex(0,-.78,-.51);vertex(1,.78,-.51);vertex(2,.78,1.05);vertex(3,-.78,1.05)
   uv.setXY(i,u,v);uv.setXY(i+1,U,v);uv.setXY(i+2,U,V);uv.setXY(i+3,u,V)
   count++
  }

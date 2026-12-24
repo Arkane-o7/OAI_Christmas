@@ -2,8 +2,11 @@
   "name": "virtual-christmas-tree",
   "private": true,
   "scripts": {
-    "test": "node test.mjs",
-    "build": "node make.mjs"
+    "test": "node test.mjs && node test-coordinators.mjs",
+    "check": "npm test && npm run build && node test-release.mjs",
+    "dev": "npm run build && node dev.mjs",
+    "build": "node make.mjs",
+    "invite": "node --env-file-if-exists=.env.local invite.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "5.3.2",

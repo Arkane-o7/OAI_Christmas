@@ -14,6 +14,6 @@
  #snow{top:22%;height:44%;width:21.25%;
   --panes:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 380 193 761' preserveAspectRatio='none'%3E%3Cmask id='w'%3E%3Cpath fill='white' d='M0 381Q171 459 193 657V1124L0 1139Z'/%3E%3Cpath stroke='black' stroke-width='16' d='M10 381V1140M84 381V1140M149 381V1140M0 585L193 653M0 777L193 819M0 947L193 961'/%3E%3C/mask%3E%3Crect y='380' width='193' height='761' mask='url(%23w)'/%3E%3C/svg%3E")}
 }
-.focused #room{filter:blur(5px)}
+.focused #room{filter:blur(3.5px)}
 :is(.focused,.still,body:has(dialog[open])) .ambience{display:none}
 @media(prefers-reduced-motion:reduce){.ambience{display:none}}

@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "npm run build",
+  "buildCommand": "npm run check",
   "outputDirectory": "dist",
   "headers": [
     {
@@ -25,6 +25,7 @@
     { "source": "/growth.html", "destination": "/", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/present/:model*", "destination": "/index.html" },
     {
       "source": "/make/:recipe*",
       "destination": "/index.html"

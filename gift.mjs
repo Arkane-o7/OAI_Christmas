@@ -52,9 +52,11 @@ export function readStudio(path){
  name:'Me',title,story}
 }
 export function requestFor(origin,kinds,simple=false){
- return 'Sculpt an original 3D Christmas ornament FROM SCRATCH for me. Fuse two non-sensitive things you remember about me into one witty, unmistakable object. '+(simple?'Invent a surprising subject if needed. ':'If you lack context, ask for two interests first. ')+
- 'Think like a designer of premium miniature enamel toys. Invent the silhouette, model the sides and back, add inset details, tiny highlights, bright focal colors, dark contrast and gold trim. Make 22-34 touching or overlapping solid strokes, including a custom loft or polygon and curved wires. Check their coordinates and make the front read clearly at thumbnail size. No string or hanger. '+
- 'Reply with one clickable Markdown link labeled Preview my ornament, then one sentence explaining it. Link format '+origin+'/art/Title/Caption/HEX.HEX.HEX~stroke~stroke~stroke . Title under 24 letters and first-person caption under 85, hyphens for spaces, ASCII letters and digits only. Use 5-9 dot-separated six-digit hex colors without #. No spaces or line breaks in URL. '+
+ return 'Sculpt an original 3D Christmas ornament FROM SCRATCH for me. Fuse two non-sensitive things you remember about me into one witty, unmistakable object. '+(simple?'Invent a surprising subject if needed. ':'If you lack context, ask for two interests first. ')+sculptInstructions(origin,'Preview my ornament')
+}
+function sculptInstructions(origin,label){
+ return 'Think like a designer of premium miniature enamel toys. Invent the silhouette, model the sides and back, add inset details, tiny highlights, bright focal colors, dark contrast and gold trim. Make 22-34 touching or overlapping solid strokes, including a custom loft or polygon and curved wires. Check their coordinates and make the front read clearly at thumbnail size. No string or hanger. '+
+ 'Reply with one clickable Markdown link labeled '+label+', then one sentence explaining it. Link format '+origin+'/art/Title/Caption/HEX.HEX.HEX~stroke~stroke~stroke . Title under 24 letters and first-person caption under 85, hyphens for spaces, ASCII letters and digits only. Use 5-9 dot-separated six-digit hex colors without #. No spaces or line breaks in URL. '+
  '3D coordinates in integers from -80 to 80. X right, Y up, Z toward viewer. Center at 0,0,0. Each stroke starts with its letter and 1-based color index, then comma-separated integers. e2,x,y,z,rx,ry,rz for ellipsoid with radii. b for rounded box with same half-sizes. r for ring in XY with rx,ry and wire radius. Optionally append ,roll,pitch,yaw degrees to e,b,r. l3,x,z,y,rx,rz,y,rx,rz,... loft centered on x,z through increasing Y sections. p4,z,depth,x,y,x,y,x,y,... beveled polygon outline. t5,radius,x,y,z,x,y,z,... smooth tube through 3D points. Separate strokes with ~. Compose the complete geometry yourself. No code blocks, private data or image.'
 }
 // The Work surface and the preferred model are separate ChatGPT settings.
@@ -64,4 +66,20 @@ export function workLink(prompt,parameter='prompt'){
  url.searchParams.set('model','gpt-6.3-astra-wm')
  url.searchParams.set(parameter,prompt)
  return url.href
+}
+
+// Accept only the host's complete private link, never a shared gift or a link
+// for another tree. The form does not navigate to the pasted address.
+export function invitationToken(value,origin){
+ try{
+  const url=new URL(value.trim())
+  if(url.origin!==origin||url.username||url.password||url.pathname!=='/'||url.search)return null
+  return /^#coordinator=([a-f0-9]{64})$/.exec(url.hash)?.[1]??null
+ }catch{return null}
+}
+
+// The return URL marks a draft as a present. It carries no grant or invitation.
+export function presentRequest(origin,kinds){
+ return 'Make a tiny 3D Christmas present for our community tree. Ask me what I want to leave under the tree and what short public note I want with it. I can choose any object or ask for a surprise. Sculpt my chosen object as the gift itself, without wrapping, a string or a hanger. Use my note for the caption. '+
+  sculptInstructions(origin+'/present','Preview my present')
 }
