@@ -1,6 +1,6 @@
 # A Collective Christmas
 
-The public site is https://virtual-christmas-tree.vercel.app/. This branch is a separate preview. See [Presents under the tree](COORDINATORS.md) for coordinator access, preview data isolation and production configuration.
+The public site is https://virtual-christmas-tree.vercel.app/. Production starts on its own empty tree. Preview deployments use separate storage and do not populate the public tree. See [Presents under the tree](COORDINATORS.md) for coordinator access, preview data isolation and production configuration.
 
 Run `npm ci` and `npm run check` with Node 22. The checks run the tests, build the site and validate the production bundle and server imports. Vercel builds dist and serves api/tree.js. Link a private Vercel Blob store to supply BLOB_READ_WRITE_TOKEN on the server. Use a separate nonproduction store for development. Never expose the token to a client. Static hosting alone cannot publish contributions.
 

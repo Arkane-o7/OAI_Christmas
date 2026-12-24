@@ -22,8 +22,12 @@ try{
  browser=await chromium.launch({channel:'chrome',args:['--use-angle=swiftshader']})
  const errors=[]
  async function open(width,height){
-  const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'})
-  page.setDefaultTimeout(25000)
+  // Hosted Linux runners render WebGL in software. Keep the full tree and
+  // CSS viewport, but reduce the physical framebuffer on those runners.
+  const deviceScaleFactor=process.env.GITHUB_ACTIONS ? 0.65 : 1
+  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor,reducedMotion:'reduce'})
+  page.setDefaultTimeout(45000)
+  page.setDefaultNavigationTimeout(75000)
   page.on('pageerror',error=>errors.push(error.name))
   return page
  }
